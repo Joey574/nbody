@@ -83,6 +83,13 @@ struct quadtree {
         size_t Subdivide(size_t node);
         void Propogate();
 
+        void ComputeAccPointSimd(
+            const float* __restrict px,
+            const float* __restrict py,
+            float* __restrict ax,
+            float* __restrict ay
+        ) const;
+
         void ComputeAccPoint(
             float px,
             float py,

@@ -221,6 +221,9 @@ namespace util {
 
     #ifdef __AVX512F__
         using reg = __m512;
+        using ireg = __m512i;
+        using mask = __mmask16;
+
         static inline constexpr size_t width = 16;
         static inline constexpr size_t last = 15;
         static inline const __m512 _epsl = _mm512_set1_ps(epsl);
@@ -233,7 +236,29 @@ namespace util {
         static inline reg loadu(const float* p) { return _mm512_loadu_ps(p); }
         static inline void storeu(float* p, reg r) { _mm512_storeu_ps(p, r); }
 
-        static inline reg set1(float f) { return _mm512_set1_ps(f); }
+        static inline reg gather(const float* __restrict p, const ireg i) {
+            return _mm512_i32gather_ps(i, p, 4);
+        }
+        static inline ireg gather(const size_t* __restrict p, const ireg i) {
+            return _mm512_i32gather_epi32(i, p, 8);
+        }
+
+        static inline mask mall() { return 0xffff; }
+        static inline bool mnone(mask m) { return m == 0; }
+        static inline mask mand(mask a, mask b) { return a & b; }
+        static inline mask mor(mask a, mask b) { return a | b; }
+        static inline mask mnand(mask a, mask b) { return static_cast<mask>(a & ~b); }
+
+        static inline mask lt(reg a, reg b) { return _mm512_cmp_ps_mask(a, b, _CMP_LT_OQ); }
+        static inline mask eq0(ireg a) { return _mm512_cmpeq_epi32_mask(a, _mm512_setzero_si512()); }
+
+        static inline reg select(mask m, reg a, reg b) { return _mm512_mask_blend_ps(m, b, a); }
+        static inline ireg select(mask m, ireg a, ireg b) { return _mm512_mask_blend_epi32(m, b, a); }
+        static inline reg madd(reg s, mask m, reg v) { return _mm512_mask_add_ps(s, m, s, v); }
+
+        static inline reg set1(float v) { return _mm512_set1_ps(v); }
+        static inline ireg set1i(int v) { return _mm512_set1_epi32(v); }
+
         static inline reg zero() { return _mm512_setzero_ps(); }
 
         static inline reg min(reg a, reg b) { return _mm512_min_ps(a, b); }
@@ -261,6 +286,9 @@ namespace util {
         }
     #elif defined(__AVX2__)
         using reg = __m256;
+        using ireg = __m256i;
+        using mask = __m256;
+
         static inline constexpr size_t width = 8;
         static inline constexpr size_t last = 7;
         static inline const __m256 _epsl = _mm256_set1_ps(epsl);
@@ -273,7 +301,35 @@ namespace util {
         static inline reg loadu(const float* p) { return _mm256_loadu_ps(p); }
         static inline void storeu(float* p, reg r) { _mm256_storeu_ps(p, r); }
 
+        static inline reg gather(const float* __restrict p, const ireg i) {
+            return _mm256_i32gather_ps(p, i, 4);
+        }
+        static inline ireg gather(const size_t* __restrict p, const ireg i) {
+            return _mm256_i32gather_epi32(reinterpret_cast<const int*>(p), i, 8);
+        }
+
+        static inline mask mall() { return _mm256_castsi256_ps(_mm256_set1_epi32(-1)); }
+        static inline bool mnone(mask m) { return _mm256_movemask_ps(m) == 0; }
+        static inline mask mand(mask a, mask b) { return _mm256_and_ps(a, b); }
+        static inline mask mor(mask a, mask b) { return _mm256_or_ps(a, b); }
+        static inline mask mnand(mask a, mask b) { return _mm256_andnot_ps(b, a); }
+
+        static inline mask lt(reg a, reg b) { return _mm256_cmp_ps(a, b, _CMP_LT_OQ); }
+        static inline mask eq0(ireg a) {
+            return _mm256_castsi256_ps(_mm256_cmpeq_epi32(a, _mm256_setzero_si256()));
+        }
+
+        static inline reg select(mask m, reg a, reg b) { return _mm256_blendv_ps(b, a, m); }
+        static inline ireg select(mask m, ireg a, ireg b) {
+            return _mm256_castps_si256(_mm256_blendv_ps(
+                _mm256_castsi256_ps(b), _mm256_castsi256_ps(a), m
+            ));
+        }
+        static inline reg madd(reg s, mask m, reg v) { return _mm256_add_ps(s, _mm256_and_ps(m, v)); }
+
         static inline reg set1(float f) { return _mm256_set1_ps(f); }
+        static inline ireg set1i(int v) { return _mm256_set1_epi32(v); }
+
         static inline reg zero() { return _mm256_setzero_ps(); }
 
         static inline reg min(reg a, reg b) { return _mm256_min_ps(a, b); }
@@ -298,6 +354,9 @@ namespace util {
         }
     #else
         using reg = float;
+        using ireg = int32_t;
+        using mask = bool;
+
         static inline constexpr size_t width = 1;
         static inline constexpr size_t last = 0;
         static inline const float _epsl = epsl;
@@ -310,7 +369,27 @@ namespace util {
         static inline reg loadu(const float* p) { return load(p); }
         static inline void storeu(float* p, reg r) { store(p, r); }
 
+        static inline reg gather(const float* __restrict p, const ireg i) { return p[i]; }
+        static inline ireg gather(const size_t* __restrict p, const ireg i) {
+            return static_cast<ireg>(p[i]);
+        }
+
+        static inline mask mall() { return true; }
+        static inline bool mnone(mask m) { return !m; }
+        static inline mask mand(mask a, mask b) { return a && b; }
+        static inline mask mor(mask a, mask b) { return a || b; }
+        static inline mask mnand(mask a, mask b) { return a && !b; }
+
+        static inline mask lt(reg a, reg b) { return a < b; }
+        static inline mask eq0(ireg a) { return a == 0; }
+
+        static inline reg select(mask m, reg a, reg b) { return m ? a : b; }
+        static inline ireg select(mask m, ireg a, ireg b) { return m ? a : b; }
+        static inline reg madd(reg s, mask m, reg v) { return m ? s + v : s; }
+
         static inline reg set1(float f) { return f; }
+        static inline ireg set1i(int v) { return v; }
+
         static inline reg zero() { return 0.0f; }
 
         static inline reg min(reg a, reg b) { return std::min(a, b); }
@@ -320,7 +399,7 @@ namespace util {
             return frsqrt(d2);
         }
         static inline float hsum(reg r) {
-           return r;
+            return r;
         }
     #endif
 };

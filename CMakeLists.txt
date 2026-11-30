@@ -24,20 +24,31 @@ target_link_libraries(nbody PRIVATE
 )
 
 # Flags common to all build modes
-set(COMMON_FLAGS
-    -march=native
-    -mtune=native
-    -fassociative-math
-    -ffast-math
-)
-
-# Switch compiler flags based on build mode
-target_compile_options(nbody PRIVATE
-    ${COMMON_FLAGS}
-    $<$<CONFIG:Debug>:-O0 -g -DDEBUG>
-    $<$<CONFIG:Release>:-Ofast -s>
-    $<$<CONFIG:RelWithDebInfo>:-O3 -g -fno-omit-frame-pointer>
-)
+if(MSVC)
+    set(MSVC_COMMON_FLAGS 
+        /W4 
+        /WX
+    )
+    target_compile_options(nbody PRIVATE
+        ${MSVC_COMMON_FLAGS}
+        $<$<CONFIG:Debug>:/Od /Zi /DDEBUG>
+        $<$<CONFIG:Release>:/O2 /fp:fast>
+        $<$<CONFIG:RelWithDebInfo>:/O2 /Zi /fp:fast>
+    )
+else()
+    set(COMMON_FLAGS
+        -march=native
+        -mtune=native
+        -fassociative-math
+        -ffast-math
+    )
+    target_compile_options(nbody PRIVATE
+        ${COMMON_FLAGS}
+        $<$<CONFIG:Debug>:-O0 -g -DDEBUG>
+        $<$<CONFIG:Release>:-Ofast -s>
+        $<$<CONFIG:RelWithDebInfo>:-O3 -g -fno-omit-frame-pointer>
+    )
+endif()
 
 # Set output to bin folder
 set_target_properties(nbody PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/../bin)

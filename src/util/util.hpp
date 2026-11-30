@@ -7,9 +7,9 @@
 #include <cstdint>
 #include <vector>
 
-#ifdef __APPLE__
+#if defined(__ARM_NEON) || defined(__ARM_NEON__)
     #include <arm_neon.h>
-#else
+#elif defined(__x86_64__) || defined(_M_X64) || defined(__i386__)
     #include <immintrin.h>
 #endif
 

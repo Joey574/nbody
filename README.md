@@ -1,6 +1,6 @@
 # nbody
 
-![nbody](demo.mp4)
+https://github.com/user-attachments/assets/eb31f5cf-1a9a-4e84-a708-f3516d10c34d
 
 A real-time N-body gravity simulator with a Vulkan renderer. Simulations are defined in YAML files, and can run on either the GPU (default) or the CPU, with an optional Barnes-Hut approximation for large particle counts.
 

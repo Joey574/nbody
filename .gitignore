@@ -6,5 +6,4 @@ __cmake_systeminformation
 .cache
 .vs/
 *.zip
-*.mp4
 samples

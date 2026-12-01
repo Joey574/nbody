@@ -11,8 +11,8 @@ void octree::Insert(const data& d) {
     const size_t n = d.Bodies();
     if (!n) return;
 
-    nodes_.Reserve(n * 4);
-    octs_.reserve(n * 4);
+    nodes_.Reserve(n * 8);
+    octs_.reserve(n * 8);
 
     nodes_.Clear();
     octs_.clear();
@@ -61,8 +61,9 @@ void octree::Insert(const data& d) {
         const size_t b = keys_[i] & 0xFFFFFFFFu;
         uint32_t ix = (uint32_t)std::clamp((px[b] - ox) * scale, 0.0f, 65535.0f);
         uint32_t iy = (uint32_t)std::clamp((py[b] - oy) * scale, 0.0f, 65535.0f);
+        uint32_t iz = (uint32_t)std::clamp((pz[b] - oz) * scale, 0.0f, 65535.0f);
 
-        uint32_t code = util::part1By1(ix) | (util::part1By1(iy) << 1);
+        uint32_t code = util::part1By1(ix) | (util::part1By1(iy) << 1) | (util::part1By1(iz) << 2);
         keys_[i] = ((uint64_t)code << 32) | (uint32_t)i;
     }
 
@@ -82,12 +83,12 @@ void octree::InsertPoints(float x, float y, float z, float m) {
     size_t node = ROOT;
 
     while (nodes_.IsBranch(node)) {
-        size_t quadrant = octs_.find_octant(node, x, y, z);
-        node = nodes_.C()[node] + quadrant;
+        size_t octant = octs_.find_octant(node, x, y, z);
+        node = nodes_.C()[node] + octant;
     }
 
     if (nodes_.IsEmpty(node)) {
-        nodes_.Set(node, x, y, m);
+        nodes_.Set(node, x, y, z, m);
         return;
     }
 
@@ -97,7 +98,7 @@ void octree::InsertPoints(float x, float y, float z, float m) {
     float nm = nodes_.M()[node];
 
     // handle edge case of same position
-    if (nx == x && ny == y) {
+    if (nx == x && ny == y && nz == z) {
         nodes_.M()[node] += m;
         return;
     }
@@ -115,8 +116,8 @@ void octree::InsertPoints(float x, float y, float z, float m) {
             size_t n1 = children + q1;
             size_t n2 = children + q2;
 
-            nodes_.Set(n1, nx, ny, nm);
-            nodes_.Set(n2, x, y, m);
+            nodes_.Set(n1, nx, ny, nz, nm);
+            nodes_.Set(n2, x, y, z, m);
             return;
         }
     }
@@ -127,10 +128,14 @@ size_t octree::Subdivide(size_t node) {
     size_t children = nodes_.Size();
     nodes_.C()[node] = children;
 
-    size_t nexts[4] = {
+    size_t nexts[8] = {
         children + 1,
         children + 2,
         children + 3,
+        children + 4,
+        children + 5,
+        children + 6,
+        children + 7,
         nodes_.N()[node]
     };
 
@@ -149,10 +154,10 @@ void octree::Propogate() {
         const size_t node = parents_[k];
         const size_t i = nc[node];
 
-        const float m = nm[i] + nm[i + 1] + nm[i + 2] + nm[i + 3];
-        const float x = nx[i] * nm[i] + nx[i + 1] * nm[i + 1] + nx[i + 2] * nm[i + 2] + nx[i + 3] * nm[i + 3];
-        const float y = ny[i] * nm[i] + ny[i + 1] * nm[i + 1] + ny[i + 2] * nm[i + 2] + ny[i + 3] * nm[i + 3];
-        const float z = nz[i] * nm[i] + nz[i + 1] * nm[i + 1] + nz[i + 2] * nm[i + 2] + nz[i + 3] * nm[i + 3];
+        const float m = nm[i] + nm[i + 1] + nm[i + 2] + nm[i + 3] + nm[i + 4] + nm[i + 5] + nm[i + 6] + nm[i + 7];
+        const float x = nx[i] * nm[i] + nx[i + 1] * nm[i + 1] + nx[i + 2] * nm[i + 2] + nx[i + 3] * nm[i + 3] + nx[i + 4] * nm[i + 4] + nx[i + 5] * nm[i + 5] + nx[i + 6] * nm[i + 6] + nx[i + 7] * nm[i + 7];
+        const float y = ny[i] * nm[i] + ny[i + 1] * nm[i + 1] + ny[i + 2] * nm[i + 2] + ny[i + 3] * nm[i + 3] + ny[i + 4] * nm[i + 4] + ny[i + 5] * nm[i + 5] + ny[i + 6] * nm[i + 6] + ny[i + 7] * nm[i + 7];
+        const float z = nz[i] * nm[i] + nz[i + 1] * nm[i + 1] + nz[i + 2] * nm[i + 2] + nz[i + 3] * nm[i + 3] + nz[i + 4] * nm[i + 4] + nz[i + 5] * nm[i + 5] + nz[i + 6] * nm[i + 6] + nz[i + 7] * nm[i + 7];
 
         nm[node] = m;
         nx[node] = m > 0.0f ? x / m : 0.0f;

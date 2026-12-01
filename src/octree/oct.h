@@ -49,7 +49,7 @@ public:
     void push(float x, float y, float z, float s);
 
     void push_octant(size_t oct, size_t octrant);
-    void subdivide_and_push(size_t oct, size_t nexts[4], nodes& n);
+    void subdivide_and_push(size_t oct, size_t nexts[8], nodes& n);
 
     inline size_t find_octant(size_t i, float x, float y, float z) const {
         return static_cast<size_t>(z > oct_z_[i]) << 2 | static_cast<size_t>(y > oct_y_[i]) << 1 | static_cast<size_t>(x > oct_x_[i]);

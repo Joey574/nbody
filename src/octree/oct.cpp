@@ -11,16 +11,16 @@ void oct::push(float x, float y, float z, float s) {
     size_++;
 }
 
-void oct::push_octant(size_t oct, size_t octrant) {
+void oct::push_octant(size_t oct, size_t octant) {
     const float size = oct_s_[oct] * 0.5f;
-    const float x = oct_x_[oct] + static_cast<float>(((octrant & 1) - 0.5f) * size);
-    const float y = oct_y_[oct] + static_cast<float>(((octrant >> 1) - 0.5f) * size);
-    const float z = oct_z_[oct] + static_cast<float>(((octrant >> 2) - 0.5f) * size);
-    push(x, y, z, size);
+    const float x = static_cast<float>((octant & 1u) ? 0.5f : -0.5f) * size;
+    const float y = static_cast<float>(((octant >> 1) & 1u) ? 0.5f : -0.5f) * size;
+    const float z = static_cast<float>(((octant >> 2) & 1u) ? 0.5f : -0.5f) * size;
+    push(oct_x_[oct] + x, oct_y_[oct] + y, oct_z_[oct] + z, size);
 }
 
 void oct::subdivide_and_push(size_t oct, size_t nexts[4], nodes& n) {
-    for (size_t i = 0; i < 4; i++) {
+    for (size_t i = 0; i < 8; i++) {
         push_octant(oct, i);
         n.PushEmpty(nexts[i]);
     }

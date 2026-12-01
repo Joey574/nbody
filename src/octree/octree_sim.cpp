@@ -38,13 +38,16 @@ void octree::Acc(data& d) const {
 void octree::ComputeAccPoint(
     float px,
     float py,
+    float pz,
     float& __restrict ax,
-    float& __restrict ay
+    float& __restrict ay,
+    float& __restrict az
 ) const {
     size_t node = ROOT;
 
     const float* __restrict nx = nodes_.X();
     const float* __restrict ny = nodes_.Y();
+    const float* __restrict nz = nodes_.Z();
     const float* __restrict nm = nodes_.M();
 
     const size_t* __restrict nn = nodes_.N();
@@ -55,7 +58,8 @@ void octree::ComputeAccPoint(
     while (1) {
         const float dx = nx[node] - px;
         const float dy = ny[node] - py;
-        const float dsq = dx * dx + dy * dy;
+        const float dz = ny[node] - pz;
+        const float dsq = dx * dx + dy * dy + dz * dz;
 
         if (nodes_.IsLeaf(node) || qs[node] * qs[node] < dsq * thetasq_) {
             const float m = nm[node];
@@ -67,6 +71,7 @@ void octree::ComputeAccPoint(
 
             ax += dx * inv3 * m;
             ay += dy * inv3 * m;
+            az += dz * inv3 * m;
 
             const size_t next = nn[node];
             if (next == 0) {
@@ -86,12 +91,14 @@ void octree::ComputeAccPointSimd(
     const float* __restrict py,
     const float* __restrict pz,
     float* __restrict ax,
-    float* __restrict ay
+    float* __restrict ay,
+    float* __restrict az
 ) const {
     const auto _thetasq = util::set1(thetasq_);
     const auto _px = util::loadu(px);
     const auto _py = util::loadu(py);
     const auto _pz = util::loadu(pz);
+
 
     const float* __restrict nx = nodes_.X();
     const float* __restrict ny = nodes_.Y();
@@ -105,6 +112,7 @@ void octree::ComputeAccPointSimd(
 
     auto _ax = util::loadu(ax);
     auto _ay = util::loadu(ay);
+    auto _az = util::loadu(az);
 
     auto _node = util::set1i(ROOT);
     auto _active = util::mall();
@@ -142,4 +150,5 @@ void octree::ComputeAccPointSimd(
 
     util::storeu(ax, _ax);
     util::storeu(ay, _ay);
+    util::storeu(az, _az);
 }

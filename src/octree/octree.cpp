@@ -1,11 +1,10 @@
-#include "octree.h"
+#include "octree.hpp"
 
 #include <algorithm>
 #include <cassert>
 #include <cstdio>
 #include <numeric>
 #include <omp.h>
-#include <vector>
 
 void octree::Insert(const data& d) {
     const size_t n = d.Bodies();
@@ -56,13 +55,14 @@ void octree::Insert(const data& d) {
         std::iota(keys_.begin(), keys_.end(), 0);
     }
 
-#pragma omp parallel for schedule(static)
+    #pragma omp parallel for schedule(static)
     for (size_t i = 0; i < n; i++) {
         const size_t b = keys_[i] & 0xFFFFFFFFu;
         uint32_t ix = (uint32_t)std::clamp((px[b] - ox) * scale, 0.0f, 65535.0f);
         uint32_t iy = (uint32_t)std::clamp((py[b] - oy) * scale, 0.0f, 65535.0f);
         uint32_t iz = (uint32_t)std::clamp((pz[b] - oz) * scale, 0.0f, 65535.0f);
 
+        // FIXME
         uint32_t code = util::part1By1(ix) | (util::part1By1(iy) << 1) | (util::part1By1(iz) << 2);
         keys_[i] = ((uint64_t)code << 32) | (uint32_t)i;
     }

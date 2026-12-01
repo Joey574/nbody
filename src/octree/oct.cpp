@@ -1,5 +1,5 @@
-#include "oct.h"
-#include <util/util.hpp>
+#include "oct.hpp"
+#include "util/util.hpp"
 #include <cstring>
 
 void oct::push(float x, float y, float z, float s) {

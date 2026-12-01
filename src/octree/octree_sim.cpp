@@ -1,5 +1,5 @@
-#include "octree.h"
-#include <util/util.hpp>
+#include "octree.hpp"
+#include "util/util.hpp"
 
 #include <assert.h>
 
@@ -10,27 +10,30 @@ void octree::Acc(data& d) const {
 
     const float* __restrict px = d.PosX();
     const float* __restrict py = d.PosY();
+    const float* __restrict pz = d.PosZ();
 
-#pragma omp parallel
+    #pragma omp parallel
     {
         const int tid = omp_get_thread_num();
         assert(tid < d.AccX().Rows());
         assert(tid < d.AccY().Rows());
+        assert(tid < d.AccZ().Rows());
 
         float* __restrict ax = d.AccX().Row(tid);
         float* __restrict ay = d.AccY().Row(tid);
+        float* __restrict az = d.AccZ().Row(tid);
 
         const size_t nblocks = n / util::width;
 
-#pragma omp for schedule(guided, 16)
+        #pragma omp for schedule(guided, 16)
         for (size_t b = 0; b < nblocks; b++) {
             const size_t i = b * util::width;
-            ComputeAccPointSimd(&px[i], &py[i], &ax[i], &ay[i]);
+            ComputeAccPointSimd(&px[i], &py[i], &pz[i], &ax[i], &ay[i], &az[i]);
         }
 
-#pragma omp for schedule(guided, 16)
+        #pragma omp for schedule(guided, 16)
         for (size_t i = nblocks * util::width; i < n; i++) {
-            ComputeAccPoint(px[i], py[i], ax[i], ay[i]);
+            ComputeAccPoint(px[i], py[i], pz[i], ax[i], ay[i], az[i]);
         }
     }
 }

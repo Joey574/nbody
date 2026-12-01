@@ -1,53 +1,86 @@
 #pragma once
+#include "data/data.hpp"
+#include "util/util.hpp"
+
 #include <cstddef>
 #include <cstdint>
-#include <unordered_map>
-#include <any>
 #include <random>
+#include <span>
+#include <variant>
+#include <string>
+#include <yaml-cpp/node/node.h>
 #include <yaml-cpp/yaml.h>
 
-#include "../data/data.hpp"
+namespace shapes {
+    struct Uniform {
+        static constexpr const char* name = "uniform";
 
-struct Galaxy {
+        float inner_radius = 0.0f;
+        float outer_radius = 100.0f;
+
+        static Uniform Load(const YAML::Node& n);
+        void Generate(std::span<float> x, std::span<float> y, std::mt19937& rng) const;
+    };
+
+    struct Spiral {
+        static constexpr const char* name = "spiral";
+
+        float radius = 100.0f;
+        uint32_t arms = 2;
+        float twist = 4.0f;
+        float arm_width = 0.25f;
+        float bulge_fraction = 0.1f;
+
+        static Spiral Load(const YAML::Node& n);
+        void Generate(std::span<float> x, std::span<float> y, std::mt19937& rng) const;
+    };
+
+    struct Voronoi {
+        static constexpr const char* name = "voronoi";
+
+        float radius = 100.0f;
+        uint32_t cells = 24;
+        float edge_width = 0.08f;
+        float background = 0.1f;
+
+        static Voronoi Load(const YAML::Node& n);
+        void Generate(std::span<float> x, std::span<float> y, std::mt19937& rng) const;
+    };
+} // namespace shapes
+
+class Galaxy {
     public:
-        enum class Type {
-            None, Spiral, Cluster, Uniform, Voronoi
-        };
+        using Shape = std::variant<shapes::Uniform, shapes::Spiral, shapes::Voronoi>;
 
-        Galaxy() noexcept  : type(Type::None), points(0) {}
-        Galaxy(const YAML::Node conf) : type(Type::None), points(0) {
-            this->Load(conf);
-        }
+        void Load(const YAML::Node& n, float ft);
 
-        /// @brief Creates a new galaxy based on the previously loaded config, this is a factory function and each call is independent of the last, (internal rng state updates between calls)
-        data New() const;
-
-        void Load(const YAML::Node conf);
+        data New(bool init_acc) const;
 
         uint64_t Seed() const noexcept;
         size_t Points() const noexcept;
-
-        Type GalaxyType() const noexcept;
         std::string GalaxyString() const noexcept;
+        const Shape& GetShape() const noexcept;
 
     private:
-        enum class Options {
-            UN_INNER_RADIUS,
-            UN_OUTER_RADIUS
-        };
+        bool HasCenter() const noexcept { return center_mass > util::epsl; }
 
-        Type type;
-        size_t points;
-        uint64_t seed;
+        data NewUniform(bool init_acc) const;
+        data NewSpiral(bool init_acc) const;
 
-        float x_pos;
-        float y_pos;
+        void SetInitialVelocity(data& d, size_t first) const;
 
-        float x_vel;
-        float y_vel;
+        size_t points = 0;
+        uint64_t seed = 0;
 
-        float center_mass;
+        float x_pos = 0.0f;
+        float y_pos = 0.0f;
 
-        std::unordered_map<Options, std::any> conf;
-        mutable std::default_random_engine gen;
+        float x_vel = 0.0f;
+        float y_vel = 0.0f;
+
+        float center_mass = 0.0f;
+        float softening = 0.0f;
+        float spin = 1.0f;
+
+        Shape shape;
 };

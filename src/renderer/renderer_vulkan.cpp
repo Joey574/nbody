@@ -4,55 +4,87 @@ Purpose: Contains vulkan initilization utilities for the renderer struct
 Comments: Most of this code is ripped from https://docs.vulkan.org/tutorial/latest/00_Introduction.html
 */
 
-#include "renderer.hpp"
+#include "graphics/FrameCapture/FrameCapture.hpp"
+#include "renderer/renderer.hpp"
+#include "graphics/vutil.hpp"
+
+#include <chrono>
+#include <cstdio>
 #include <stdexcept>
 
-void renderer::init(const data& data, const std::string& exePath) {
-    init_window();
-    vulkan_instance();
-    vulkan_surface();
+void renderer::InitVulkan(const cliargs& cli) {
+    if (volkInitialize() != VK_SUCCESS) {
+        throw std::runtime_error("no vulkan loader on this machine");
+    }
+
+    cam = camera(cli.x, cli.y, cli.zoom);
+
+    InitWindow(cli.width, cli.height, cli.headless);
+    InitInstance();
+    volkLoadInstance(*instance);
+    InitSurface();
     pdevice.init(instance);
     ldevice.init(pdevice, surface);
+    volkLoadDevice(*ldevice.Device());
+    deviceInitialized = true;
+
+    if (Recording()) swapchain.setExtraUsage(vk::ImageUsageFlagBits::eTransferSrc);
+
     swapchain.init(pdevice, ldevice, surface, window);
-    vulkan_init_descriptors();
-    vulkan_graphics_pipeline();
-    vulkan_command_pool();
-    for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-        frames[i].init(data, ldevice, pdevice);
-        uboBuffers[i].init(ldevice, pdevice);
-        vulkan_write_descriptors(i);
-    }
-    // TODO : reimplment below line eventually
-    //command.init(ldevice, MAX_FRAMES_IN_FLIGHT);
-    vulkan_command_buffer();
-    vulkan_sync_objects();
+    InitDescriptors();
+    GraphicsPipeline();
+    CommandPool();
 }
 
-void renderer::init_window() {
-    if (!glfwInit()) {
-        throw std::runtime_error("failed to init glfw");
+void renderer::initRendering(const simulation& sim) {
+    for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
+        if (!sim.IsGPU()) {
+            frames[i].init(sim.GetData(), ldevice, pdevice);
+        }
+
+        uboBuffers[i].init(ldevice, pdevice);
     }
 
-    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+    InitCommandBuffer();
+    SyncObjects();
+}
 
-    window = glfwCreateWindow(width_, height_, "nbody", nullptr, nullptr);
+void renderer::InitWindow(size_t width, size_t height, bool headless) {
+    if (!glfwInit()) throw std::runtime_error("failed to init glfw");
+    if (width % 2 || height % 2) throw std::invalid_argument("width & height must both be even");
+
+    this->glfwInitialized = true;
+    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+    glfwWindowHint(GLFW_RESIZABLE, Recording() ? GLFW_FALSE : GLFW_TRUE);
+
+    window = glfwCreateWindow(width, height, "nbody", nullptr, nullptr);
     if (!window) {
         glfwTerminate();
+        this->glfwInitialized = false;
         throw std::runtime_error("failed to create glfw window");
     }
 
     glfwSetWindowUserPointer(window, this);
-    glfwSetFramebufferSizeCallback(window, framebufferResizeCallback);
+    glfwSetFramebufferSizeCallback(window, FramebufferResizeCallback);
 
     glfwSetScrollCallback(window, [](GLFWwindow* w, double x, double y){
-        auto r = static_cast<renderer*>(glfwGetWindowUserPointer(w));
-        r->cam.onScroll(y);
+       auto r = static_cast<renderer*>(glfwGetWindowUserPointer(w));
+       r->cam.OnScroll(y);
     });
 
-    glfwShowWindow(window);
+    glfwSetKeyCallback(window, [](GLFWwindow* w, int key, int scancode, int action, int mods){
+        auto r = static_cast<renderer*>(glfwGetWindowUserPointer(w));
+        r->in.Handler(w, key, scancode, action, mods);
+    });
+
+    if (headless) {
+        glfwHideWindow(window);
+    } else {
+        glfwShowWindow(window);
+    }
 }
 
-void renderer::vulkan_instance() {
+void renderer::InitInstance() {
     constexpr vk::ApplicationInfo appInfo {
         .pApplicationName = "nbody",
         .applicationVersion = VK_MAKE_VERSION( 1, 0, 0 ),
@@ -61,7 +93,7 @@ void renderer::vulkan_instance() {
         .apiVersion         = vk::ApiVersion14
     };
 
-    auto requiredExtensions = getRequiredInstanceExtensions();
+    auto requiredExtensions = GetRequiredInstanceExtensions();
 
     std::vector<char const*> requiredLayers;
     if (enableValidationLayers) {
@@ -90,7 +122,7 @@ void renderer::vulkan_instance() {
     instance = vk::raii::Instance(context, createInfo);
 }
 
-void renderer::vulkan_surface() {
+void renderer::InitSurface() {
     VkSurfaceKHR _surface;
     if (glfwCreateWindowSurface(*instance, window, nullptr, &_surface) != VK_SUCCESS) {
         throw std::runtime_error("failed to create glfw window surface");
@@ -99,8 +131,8 @@ void renderer::vulkan_surface() {
     surface = vk::raii::SurfaceKHR(instance, _surface);
 }
 
-void renderer::vulkan_graphics_pipeline() {
-    vk::raii::ShaderModule shaderModule = createShaderModule(reinterpret_cast<const char*>(renderer::shader_bytes), renderer::shader_size);
+void renderer::GraphicsPipeline() {
+    vk::raii::ShaderModule shaderModule = vutil::createShaderModule(ldevice, reinterpret_cast<const unsigned char*>(renderer::shaderBytes), renderer::shaderSize);
 
     vk::PipelineShaderStageCreateInfo vertShaderStageInfo {
         .stage  = vk::ShaderStageFlagBits::eVertex,
@@ -185,7 +217,7 @@ void renderer::vulkan_graphics_pipeline() {
     vk::PushConstantRange pushRange {
         .stageFlags = vk::ShaderStageFlagBits::eFragment | vk::ShaderStageFlagBits::eVertex,
         .offset     = 0,
-        .size       = 28  // float4 color + float edgeSoftness + float width + float height = 28 bytes
+        .size       = 28  // float4 color + float minRadiusPx + float width + float height = 28 bytes
     };
 
     vk::PipelineLayoutCreateInfo pipelineLayoutInfo {
@@ -220,7 +252,7 @@ void renderer::vulkan_graphics_pipeline() {
     pipeline = vk::raii::Pipeline(ldevice, nullptr, pipelineInfo);
 }
 
-void renderer::vulkan_command_pool() {
+void renderer::CommandPool() {
     vk::CommandPoolCreateInfo poolInfo {
         .flags = vk::CommandPoolCreateFlagBits::eResetCommandBuffer,
         .queueFamilyIndex = ldevice.QueueIdx()
@@ -229,7 +261,7 @@ void renderer::vulkan_command_pool() {
     commandPool = vk::raii::CommandPool(ldevice, poolInfo);
 }
 
-void renderer::vulkan_command_buffer() {
+void renderer::InitCommandBuffer() {
     commandBuffers.clear();
 
     vk::CommandBufferAllocateInfo allocInfo {
@@ -241,7 +273,7 @@ void renderer::vulkan_command_buffer() {
     commandBuffers = vk::raii::CommandBuffers(ldevice, allocInfo);
 }
 
-void renderer::vulkan_sync_objects() {
+void renderer::SyncObjects() {
     assert(presentCompleteSemaphores.empty() && renderFinishedSemaphores.empty() && inFlightFences.empty());
 
     for (size_t i = 0; i <MAX_FRAMES_IN_FLIGHT; i++) {
@@ -256,9 +288,9 @@ void renderer::vulkan_sync_objects() {
     }
 }
 
-void renderer::vulkan_init_descriptors() {
+void renderer::InitDescriptors() {
     std::array<vk::DescriptorPoolSize, 2> poolSize {{
-        {.type = vk::DescriptorType::eStorageBuffer, .descriptorCount = 3 * MAX_FRAMES_IN_FLIGHT},
+        {.type = vk::DescriptorType::eStorageBuffer, .descriptorCount = 2 * MAX_FRAMES_IN_FLIGHT},
         { .type = vk::DescriptorType::eUniformBuffer, .descriptorCount = 1 * MAX_FRAMES_IN_FLIGHT},
     }};
 
@@ -269,11 +301,10 @@ void renderer::vulkan_init_descriptors() {
         .pPoolSizes    = poolSize.data(),
     });
 
-    std::array<vk::DescriptorSetLayoutBinding, 4> bindings {{
+    std::array<vk::DescriptorSetLayoutBinding, 3> bindings {{
         { 0, vk::DescriptorType::eStorageBuffer, 1, vk::ShaderStageFlagBits::eVertex, nullptr },
         { 1, vk::DescriptorType::eStorageBuffer, 1, vk::ShaderStageFlagBits::eVertex, nullptr },
-        { 2, vk::DescriptorType::eStorageBuffer, 1, vk::ShaderStageFlagBits::eVertex, nullptr },
-        { 3, vk::DescriptorType::eUniformBuffer, 1, vk::ShaderStageFlagBits::eVertex, nullptr },
+        { 2, vk::DescriptorType::eUniformBuffer, 1, vk::ShaderStageFlagBits::eVertex, nullptr },
     }};
 
     descriptorSetLayout = vk::raii::DescriptorSetLayout(ldevice, vk::DescriptorSetLayoutCreateInfo{
@@ -288,25 +319,22 @@ void renderer::vulkan_init_descriptors() {
         .pSetLayouts = layouts.data()
     };
 
-    descriptorSets = ldevice.Device().allocateDescriptorSets(allocInfo);
+    descriptorSets = vk::raii::DescriptorSets{ldevice, allocInfo};
 }
 
-void renderer::vulkan_write_descriptors(size_t i) {
-    auto& s = frames[i];
+void renderer::WriteDescriptors(size_t i, vk::Buffer state, vk::Buffer masses) {
+    const vk::DescriptorBufferInfo stateInfo{state, 0, VK_WHOLE_SIZE};
+    const vk::DescriptorBufferInfo massInfo{masses, 0, VK_WHOLE_SIZE};
+    const vk::DescriptorBufferInfo uboInfo = uboBuffers[i].Info();
 
-    auto xInfo = s.xInfo();
-    auto yInfo = s.yInfo();
-    auto rInfo = s.rInfo();
-    auto uInfo = uboBuffers[i].Info();
-
-    std::array<vk::WriteDescriptorSet, 4> writes = {{
+    const std::array<vk::WriteDescriptorSet, 3> writes{{
         {
             .dstSet = *descriptorSets[i],
             .dstBinding = 0,
             .dstArrayElement = 0,
             .descriptorCount = 1,
             .descriptorType = vk::DescriptorType::eStorageBuffer,
-            .pBufferInfo = &xInfo,
+            .pBufferInfo = &stateInfo
         },
         {
             .dstSet = *descriptorSets[i],
@@ -314,34 +342,64 @@ void renderer::vulkan_write_descriptors(size_t i) {
             .dstArrayElement = 0,
             .descriptorCount = 1,
             .descriptorType = vk::DescriptorType::eStorageBuffer,
-            .pBufferInfo = &yInfo,
+            .pBufferInfo = &massInfo
         },
         {
             .dstSet = *descriptorSets[i],
             .dstBinding = 2,
             .dstArrayElement = 0,
             .descriptorCount = 1,
-            .descriptorType = vk::DescriptorType::eStorageBuffer,
-            .pBufferInfo = &rInfo,
-        },
-        {
-            .dstSet = *descriptorSets[i],
-            .dstBinding = 3,
-            .dstArrayElement = 0,
-            .descriptorCount = 1,
             .descriptorType = vk::DescriptorType::eUniformBuffer,
-            .pBufferInfo = &uInfo,
+            .pBufferInfo = &uboInfo
         }
     }};
 
     ldevice.Device().updateDescriptorSets(writes, {});
 }
 
-void renderer::vulkan_record_command_buffer(uint32_t imageIndex, size_t n) {
+void renderer::RecordCommandBuffers(uint32_t imageIndex, simulation& sim, float ft, bool paused) {
     auto& cmd = commandBuffers[frameIndex];
     cmd.begin({});
 
-    transition_image_layout(
+    vk::Buffer particleState{};
+    vk::Buffer particleMasses{};
+
+    if (sim.IsGPU() && !paused) {
+        sim.RecordGPU(cmd, ft);
+    }
+
+    if (sim.IsGPU()) {
+        particleState = sim.GPUState();
+        particleMasses = sim.GPUMasses();
+
+        const vk::BufferMemoryBarrier2 computeToVertex{
+            .srcStageMask = vk::PipelineStageFlagBits2::eComputeShader,
+            .srcAccessMask = vk::AccessFlagBits2::eShaderStorageWrite,
+            .dstStageMask = vk::PipelineStageFlagBits2::eVertexShader,
+            .dstAccessMask = vk::AccessFlagBits2::eShaderStorageRead,
+            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .buffer = particleState,
+            .offset = 0,
+            .size = VK_WHOLE_SIZE
+        };
+        const vk::DependencyInfo computeDependency{
+            .bufferMemoryBarrierCount = 1,
+            .pBufferMemoryBarriers = &computeToVertex
+        };
+        cmd.pipelineBarrier2(computeDependency);
+    } else {
+        const auto stateInfo = frames[frameIndex].stateInfo();
+        const auto massInfo = frames[frameIndex].massInfo();
+        particleState = stateInfo.buffer;
+        particleMasses = massInfo.buffer;
+    }
+
+    // The frame fence was waited before recording, so this frame's set is no
+    // longer in use and can safely be rebound to the selected state buffer.
+    WriteDescriptors(frameIndex, particleState, particleMasses);
+
+    TransitionImageLayout(
         imageIndex,
         vk::ImageLayout::eUndefined,
         vk::ImageLayout::eColorAttachmentOptimal,
@@ -382,26 +440,60 @@ void renderer::vulkan_record_command_buffer(uint32_t imageIndex, size_t n) {
     cmd.setViewport(0, vk::Viewport(0.0f, 0.0f, static_cast<float>(swapchain.Extent().width), static_cast<float>(swapchain.Extent().height), 0.0f, 1.0f));
     cmd.setScissor(0, vk::Rect2D(vk::Offset2D(0, 0), swapchain.Extent()));
 
-    struct PushConstants { glm::vec4 color; float softness; float width; float height; };
-    PushConstants pc { {1.0f, 1.0f, 1.0f, 1.0f}, 0.02f, (float)swapchain.Extent().width, (float)swapchain.Extent().height };
+    struct PushConstants { glm::vec4 color; float minRadiusPx; float width; float height; };
+    PushConstants pc {
+        {1.0f, 1.0f, 1.0f, 1.0f},
+        MIN_RADIUS_PX,
+        static_cast<float>(swapchain.Extent().width),
+        static_cast<float>(swapchain.Extent().height)
+    };
+
     cmd.pushConstants<PushConstants>(*pipelineLayout, vk::ShaderStageFlagBits::eFragment | vk::ShaderStageFlagBits::eVertex, 0, pc);
-    cmd.draw(3, n, 0, 0);
+    cmd.draw(3, static_cast<uint32_t>(sim.Points()), 0, 0);
     cmd.endRendering();
 
-    transition_image_layout(
+    vk::ImageLayout lastLayout = vk::ImageLayout::eColorAttachmentOptimal;
+    vk::AccessFlags2 lastAccess = vk::AccessFlagBits2::eColorAttachmentWrite;
+    vk::PipelineStageFlags2 lastStage = vk::PipelineStageFlagBits2::eColorAttachmentOutput;
+
+    const bool grab = encoder.isOpen() && !RecordLimitReached();
+    if (grab && !capture.matches(swapchain.Extent())) {
+        if (!recordSizeWarned) {
+            fprintf(stderr, "window size changed while recording, skipping frames\n");
+            recordSizeWarned = true;
+        }
+    } else if (grab) {
+        TransitionImageLayout(
+            imageIndex,
+            lastLayout,
+            vk::ImageLayout::eTransferSrcOptimal,
+            lastAccess,
+            vk::AccessFlagBits2::eTransferRead,
+            lastStage,
+            vk::PipelineStageFlagBits2::eCopy
+        );
+
+        capture.record(cmd, swapchain.Images()[imageIndex], frameIndex);
+
+        lastLayout = vk::ImageLayout::eTransferSrcOptimal;
+        lastAccess = {};
+        lastStage = vk::PipelineStageFlagBits2::eCopy;
+    }
+
+    TransitionImageLayout(
         imageIndex,
-        vk::ImageLayout::eColorAttachmentOptimal,
+        lastLayout,
         vk::ImageLayout::ePresentSrcKHR,
-        vk::AccessFlagBits2::eColorAttachmentWrite,
+        lastAccess,
         {},
-        vk::PipelineStageFlagBits2::eColorAttachmentOutput,
+        lastStage,
         vk::PipelineStageFlagBits2::eBottomOfPipe
     );
 
     cmd.end();
 }
 
-void renderer::transition_image_layout(
+void renderer::TransitionImageLayout(
     uint32_t imageIndex,
     vk::ImageLayout oldLayout,
     vk::ImageLayout newLayout,
@@ -439,37 +531,72 @@ void renderer::transition_image_layout(
     commandBuffer.pipelineBarrier2(dependencyInfo);
 }
 
-std::chrono::nanoseconds renderer::render(const data& data, float dt) {
-    auto s = std::chrono::high_resolution_clock::now();
-    glfwPollEvents();
-    cam.update(window, dt);
+void renderer::RecreateSwapchain() {
+    const auto previousFormat = swapchain.SurfaceFormat().format;
+    if (!swapchain.recreate(pdevice, ldevice, surface, window)) {
+        return;
+    }
 
-    auto fenceResult = ldevice.Device().waitForFences(*inFlightFences[frameIndex], vk::True, UINT64_MAX);
+    if (swapchain.SurfaceFormat().format != previousFormat) {
+        pipeline = nullptr;
+        pipelineLayout = nullptr;
+        GraphicsPipeline();
+    }
+
+    renderFinishedSemaphores.clear();
+    for (size_t i = 0; i < swapchain.Images().size(); ++i) {
+        renderFinishedSemaphores.emplace_back(ldevice, vk::SemaphoreCreateInfo{});
+    }
+}
+
+
+std::chrono::nanoseconds renderer::Render(simulation& sim, float dt, float ft, bool paused) {
+    const auto s = std::chrono::high_resolution_clock::now();
+    glfwPollEvents();
+    if (glfwWindowShouldClose(window)) {
+        return std::chrono::high_resolution_clock::now() - s;
+    }
+
+    cam.Update(window, dt);
+
+    const auto fenceResult = ldevice.Device().waitForFences(*inFlightFences[frameIndex], vk::True, UINT64_MAX);
     if (fenceResult != vk::Result::eSuccess) {
         throw std::runtime_error("failed to wait for fence");
     }
 
+    if (encoder.isOpen()) {
+        if (const void* pixels = capture.take(frameIndex)) {
+            encoder.push(pixels);
+        }
+    }
+
     auto [result, imageIndex] = swapchain.SwapChain().acquireNextImage(UINT64_MAX, *presentCompleteSemaphores[frameIndex], nullptr);
     if (result == vk::Result::eErrorOutOfDateKHR) {
-        swapchain.recreate(pdevice, ldevice, surface, window);
+        RecreateSwapchain();
         return std::chrono::high_resolution_clock::now() - s;
     } else if (result != vk::Result::eSuccess && result != vk::Result::eSuboptimalKHR) {
         throw std::runtime_error("failed to acquire swap chain image");
     }
 
-    ldevice.Device().resetFences(*inFlightFences[frameIndex]);
+    if (Recording() && !encoder.isOpen()) {
+        StartRecording();
+    }
 
-    frames[frameIndex].update(data);
-    UBO ubo {
-        .view = cam.viewMatrix(),
-        .proj = cam.projMatrix(swapchain.Extent().width, swapchain.Extent().height)
+    if (!sim.IsGPU()) {
+        frames[frameIndex].update(sim.GetData());
+    }
+
+    const UBO ubo {
+        .view = cam.ViewMatrix(),
+        .proj = cam.ProjMatrix(swapchain.Extent().width, swapchain.Extent().height)
     };
     uboBuffers[frameIndex].update(ubo);
 
+    ldevice.Device().resetFences(*inFlightFences[frameIndex]);
     commandBuffers[frameIndex].reset();
-    vulkan_record_command_buffer(imageIndex, data.bodies());
+    RecordCommandBuffers(imageIndex, sim, ft, paused);
 
-    vk::PipelineStageFlags waitDestinationStageMask(vk::PipelineStageFlagBits::eColorAttachmentOutput);
+    const vk::PipelineStageFlags waitDestinationStageMask(vk::PipelineStageFlagBits::eColorAttachmentOutput);
     const vk::SubmitInfo submitInfo {
         .waitSemaphoreCount = 1,
         .pWaitSemaphores = &*presentCompleteSemaphores[frameIndex],
@@ -479,7 +606,6 @@ std::chrono::nanoseconds renderer::render(const data& data, float dt) {
         .signalSemaphoreCount = 1,
         .pSignalSemaphores = &*renderFinishedSemaphores[imageIndex]
     };
-
     ldevice.Queue().submit(submitInfo, *inFlightFences[frameIndex]);
 
     const vk::PresentInfoKHR presentInfoKHR {
@@ -493,16 +619,97 @@ std::chrono::nanoseconds renderer::render(const data& data, float dt) {
     result = ldevice.Queue().presentKHR(presentInfoKHR);
     if (result == vk::Result::eSuboptimalKHR || result == vk::Result::eErrorOutOfDateKHR || framebufferResized) {
         framebufferResized = false;
-        swapchain.recreate(pdevice, ldevice, surface, window);
+        RecreateSwapchain();
     }
 
     frameIndex = (frameIndex + 1) % MAX_FRAMES_IN_FLIGHT;
     return std::chrono::high_resolution_clock::now() - s;
 }
 
-void renderer::cleanup() {
-    ldevice.Device().waitIdle();
+void renderer::WaitIdle() {
+    if (deviceInitialized) {
+        ldevice.Device().waitIdle();
+    }
+}
 
-    if (window) { glfwDestroyWindow(window); }
-    glfwTerminate();
+void renderer::ReleaseSimulationReferences() {
+    commandBuffers.clear();
+    descriptorSets.clear();
+    descriptorPool = nullptr;
+}
+
+void renderer::Cleanup() {
+    try {
+        WaitIdle();
+    } catch (...) {}
+
+    FinishRecording();
+    deviceInitialized = false;
+
+    commandBuffers.clear();
+    commandPool = nullptr;
+
+    descriptorSets = nullptr;
+    descriptorPool = nullptr;
+
+    pipeline = nullptr;
+    pipelineLayout = nullptr;
+    descriptorSetLayout = nullptr;
+
+    presentCompleteSemaphores.clear();
+    renderFinishedSemaphores.clear();
+    inFlightFences.clear();
+
+    for (auto& f : frames) {
+        f.cleanup();
+    }
+
+    for (auto& ubo : uboBuffers) {
+        ubo.cleanup();
+    }
+
+    swapchain.cleanup();
+
+    ldevice.cleanup();
+    pdevice.cleanup();
+
+    surface = nullptr;
+    instance = nullptr;
+
+    if (window) {
+        glfwDestroyWindow(window);
+        window = nullptr;
+    }
+
+    if (glfwInitialized) {
+        glfwTerminate();
+        glfwInitialized = false;
+    }
+}
+
+void renderer::StartRecording() {
+    const auto format = swapchain.SurfaceFormat().format;
+    const auto extent = swapchain.Extent();
+
+    capture.init(ldevice, pdevice, extent, format, MAX_FRAMES_IN_FLIGHT);
+    encoder.open(recordPath, extent.width, extent.height, recordFps, FrameCapture::ffmpegPixelFormat(format));
+}
+
+void renderer::FinishRecording() {
+    if (!encoder.isOpen()) return;
+
+    try {
+        WaitIdle();
+
+        for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
+            if (const void* pixels = capture.take((frameIndex + i) % MAX_FRAMES_IN_FLIGHT)) {
+                encoder.push(pixels);
+            }
+        }
+    } catch (const std::exception& e) {
+        fprintf(stderr, "recording: %s\n", e.what());
+    }
+
+    encoder.close();
+    capture.cleanup();
 }

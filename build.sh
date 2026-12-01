@@ -1,4 +1,3 @@
-#!/bin/sh
 start_time=$(date +%s.%N)
 
 set -e
@@ -11,13 +10,10 @@ elif [[ "$1" == "-p" ]]; then
     MODE="RelWithDebInfo"
 fi
 
-# compile shaders
-./shaders.sh
-
 mkdir -p build
 mkdir -p bin
 
-cmake -S . -B build -DCMAKE_BUILD_TYPE="$MODE" -G Ninja
+cmake -S . -B build -DCMAKE_BUILD_TYPE="$MODE" -DBUILD_TESTING=ON -G Ninja
 cmake --build build -j
 
 # output basic information

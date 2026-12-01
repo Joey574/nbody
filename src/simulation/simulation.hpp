@@ -1,76 +1,58 @@
 #pragma once
-#include <malloc.h>
-#include <immintrin.h>
-#include <stdexcept>
-#include <chrono>
+#include "data/data.hpp"
+#include "cli/cli.hpp"
+#include "quadtree/quadtree.hpp"
 
-#include "../data/data.hpp"
-#include "../cli/cli.hpp"
+#include "graphics/DirectSum/DirectSum.hpp"
+
+#include <chrono>
 
 struct simulation {
     public:
+        enum class backend {
+          CPU, CPU_BH,
+          GPU, GPU_BH
+        };
 
-    // default constructor
-    simulation() :
-        data_(data()),
-        update(nullptr) {}
+        simulation() = default;
 
-    // move constructor
-    simulation(simulation&& other) noexcept :
-        data_(std::move(other.data_)),
-        update(other.update) {}
+        // parameterized constructor
+        simulation(const cliargs& f) :
+            backend_(f.cpu ? (f.bh ? backend::CPU_BH : backend::CPU) : (f.bh ? backend::GPU_BH : backend::GPU)),
+            data_(f.config.New(f.cpu)),
+            tree_(f.config.Theta())
+            {}
 
-    // copy constructor
-    simulation(const simulation& other) noexcept :
-        data_(other.data_),
-        update(other.update) {}
+        void InitGPU(const LogicalDevice& ld, const PhysicalDevice& pd);
+        void RecordGPU(const vk::raii::CommandBuffer& cmd, float dt);
 
-    // custom constructor
-    simulation(const cliargs& f) : data_(f.config.New()) {
-        if (f.cpu) {
-            update = &simulation::update_cpu;
-        } else {
-            update = &simulation::update_gpu;
-            throw std::runtime_error("not implemented");
-        }
-    }
+        std::chrono::nanoseconds Update(float ft);
 
-    // deconstructor
-    //~simulation() {}
+        bool IsGPU() const noexcept { return backend_ == backend::GPU || backend_ == backend::GPU_BH; }
 
-    // move operator
-    simulation& operator = (simulation&& other) noexcept {
-        update = other.update;
-        data_ = std::move(other.data_);
+        backend GetBackend() const noexcept { return backend_; }
 
-        other.update = nullptr;
-        return *this;
-    }
+        data& GetData() { return data_; }
+        const data& GetData() const { return data_; }
 
-    // copy operator
-    simulation& operator = (const simulation& other) noexcept {
-        update = other.update;
-        data_ = other.data_;
-        return *this;
-    }
+        size_t Points() const noexcept { return IsGPU() ? dsgpu_.bodies() : data_.Bodies(); }
 
-    std::chrono::nanoseconds (simulation::*update)(const float) noexcept;
+        vk::Buffer GPUState() const { return dsgpu_.currentState(); }
+        vk::Buffer GPUMasses() const { return dsgpu_.massBuffer(); }
 
-    data& get_data() { return data_; }
-    const float* posx() const noexcept { return data_.posx(); }
-    const float* posy() const noexcept { return data_.posy(); }
-
-    size_t bodies() const noexcept { return data_.bodies(); }
+        void Cleanup();
 
     private:
-    data data_;
+        data data_;
+        backend backend_ = backend::CPU;
 
-    std::chrono::nanoseconds update_cpu_bh(const float ft) noexcept;
+        quadtree tree_;
+        DirectSum dsgpu_;
 
-    std::chrono::nanoseconds update_cpu(const float ft) noexcept;
-    void attract_points(const float ft) noexcept;
-    void move_points(const float ft) noexcept;
-    void sum_acc() noexcept;
+        std::chrono::nanoseconds UpdateCPU(const float ft) noexcept;
+        std::chrono::nanoseconds UpdateCPUBH(const float ft) noexcept;
 
-    std::chrono::nanoseconds update_gpu(const float ft) noexcept;
+        void ComputeAcc() noexcept;
+        void MovePoints(const float ft) noexcept;
+        void SumAcc() noexcept;
 }; // struct simulation

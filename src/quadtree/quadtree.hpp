@@ -1,105 +1,99 @@
 #pragma once
-#include <concepts>
-#include <cstdint>
-#include <cstddef>
-#include <cstdlib>
+#include "data/data.hpp"
+#include "util/node.hpp"
+#include "quadtree/quad.hpp"
 
-/*
- * The main loop should go something like this
- *
- * Sort points in some way such that points near each other in 2d space are near each other in memory
- * Compute CoM of all objects in the grid
- * Compare CoM against some value (stddev?) to know if error is within threshold
- * If some_eror > threshold, recurse
- * Else: break
- *
- */
+#include <cmath>
+#include <utility>
 
-template <class T>
-    requires requires (const T& a, const T& b) {
-        a.x <=> b.x;
-        a.y <=> b.y;
-    }
+// TODO
+// should try to implement this is parrot and see what the perf is
+
 struct quadtree {
     public:
-        quadtree() noexcept : data(nullptr)
-            {}
+        // default constructor
+        quadtree() noexcept = default;
 
-        /// @brief Reserves space for at least n elements, if n is less than the current size, nothing changes
-        /// @parameter n Number of elements to reserve space for
-        void reserve(size_t n) noexcept {
-            if (n < capacity) {
-                return;
-            }
+        // copies
+        quadtree(const quadtree& other) noexcept = delete;
+        quadtree& operator=(const quadtree& other) noexcept = delete;
 
-            capacity = n;
-            data = realloc(data, capacity*sizeof(Node));
+        // move constructor
+        quadtree(quadtree&& other) noexcept :
+            quads_(std::move(other.quads_)),
+            nodes_(std::move(other.nodes_)),
+            thetasq_(std::exchange(other.thetasq_, 0.0f))
+        {}
+
+        // move operator
+        quadtree& operator=(quadtree&& other) noexcept {
+            if (this == &other) return *this;
+            quads_ = std::move(other.quads_);
+            nodes_ = std::move(other.nodes_);
+            thetasq_ = std::exchange(other.thetasq_, 0);
+
+            return *this;
         }
 
-        /// @brief Inserts value into quadtree based on equality
-        /// @parameter value Value to insert
-        void insert(T value) {
-            size_t head_idx = 0;
-            Node& n = data[head_idx];
+        // parameterized constructor
+        quadtree(float theta) : thetasq_(theta*theta) {}
 
-            while (n != nullptr) {
-                Node& next = nullptr;
-                size_t j = 0;
-
-                if (value.x < n.value.x) {
-                    // West Hemisphere
-                    if (value.y < n.value.y) {
-                        // South West
-                        j = n.sw;
-                    } else {
-                        // North West
-                        j = n.nw;
-                    }
-                } else {
-                    // East Hemisphere
-                    if (value.y < n.value.y) {
-                        // South East
-                        j = n.se;
-                    } else {
-                        // North East
-                        j = n.ne;
-                    }
-                }
-
-                if (j) {
-                    // node already exists, continue
-                    head_idx = j;
-                    n = data[head_idx];
-                    continue;
-                }
-
-                // j now points to a unique idx
-                if (j > capacity) {
-                    data = realloc(data, 2*capacity);
-                    capacity *= 2;
-                }
-
-                size++;
-                data[j] = {
-                    .value = value,
-                    .nw = 0,
-                    .ne = 0,
-                    .sw = 0,
-                    .ne = 0
-                };
+        template <typename Func>
+        requires std::invocable<Func, size_t, size_t, const nodes&>
+        void TraverseSeq(Func&& visit) const {
+            const size_t n = nodes_.Size();
+            for (size_t i = 0; i < n; i++) {
+                visit(i, nodes_);
             }
         }
+
+        template <typename Func>
+        requires std::invocable<Func, size_t, size_t, const nodes&>
+        void TraversePar(Func&& visit) const {
+            const size_t n = nodes_.Size();
+
+            #pragma omp parallel
+            {
+                const int tid = omp_get_thread_num();
+
+                #pragma omp for schedule(guided, 16)
+                for (size_t i = 0; i < n; i++) {
+                    visit(i, tid, nodes_);
+                }
+            }
+        }
+
+        void Insert(const data& d);
+        void Acc(data& d) const;
+
+        float Theta() const noexcept { return std::sqrt(thetasq_); }
 
     private:
-        struct Node {
-            T value;
-            uint32_t nw;
-            uint32_t ne;
-            uint32_t sw;
-            uint32_t se;
-        };
+        static constexpr size_t ROOT = 0;
 
-        Node* data;
-        size_t size;
-        size_t capacity;
+        float thetasq_ = 1.0f;
+
+        quads quads_ = {};
+        nodes nodes_ = {};
+        std::vector<size_t> parents_;
+        std::vector<uint64_t> keys_;
+
+        void InsertPoints(float x, float y, float m);
+
+        size_t Subdivide(size_t node);
+        void Propogate();
+
+        void ComputeAccPointSimd(
+            const float* __restrict px,
+            const float* __restrict py,
+            float* __restrict ax,
+            float* __restrict ay
+        ) const;
+
+        void ComputeAccPoint(
+            float px,
+            float py,
+            float& __restrict ax,
+            float& __restrict ay
+        ) const;
 };

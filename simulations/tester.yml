@@ -1,16 +1,19 @@
-fixed_time: 0.0005
+fixed_time: 0.0001
 
 galaxies:
-  - type: uniform
-    points: 10000
-    inner_radius: 25
-    outer_radius: 250
-    center_mass: 1e6
-
-  - type: uniform
-    points: 5000
-    inner_radius: 10
-    outer_radius: 150
-    center_mass: 1e4
-    x_pos: 550
-    y_pos: 550
+  - type: spiral
+    points: 150000
+    seed: 1337
+    center_mass: 1e10
+    radius: 5000
+    arms: 2
+    twist: 4.0
+    arm_width: 0.25
+    bulge_fraction: 0.10
+  - type: spiral
+    points: 20000
+    seed: 1234
+    radius: 2500
+    center_mass: 1e10
+    x_pos: 10000
+    y_pos: 10000

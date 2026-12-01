@@ -1,15 +1,17 @@
 #include "config.hpp"
-
 #include "../galaxy/galaxy.hpp"
+
+#include <stdexcept>
 
 #define Y_GALAXIES "galaxies"
 #define Y_FIXED_TIME "fixed_time"
+#define Y_THETA "theta"
 
 void Config::Load(const std::string& path) {
     conf = YAML::LoadFile(path);
 }
 
-data Config::New() const {
+data Config::New(bool init_acc) const {
     // TODO
     // currently, the memory management here stands to be improved, we're copying a lot of data in galaxy iterations
     // when points grows large and there are multiple galaxies, this will be incredibly slow
@@ -18,13 +20,16 @@ data Config::New() const {
 
     data sim;
     YAML::Node galaxies = this->conf[Y_GALAXIES];
+    if (!galaxies || !galaxies.IsSequence() || galaxies.size() == 0) {
+        throw std::invalid_argument("config must contain at least one nonempty galaxy sequence");
+    }
 
+    for (const auto gConf : galaxies) {
+        Galaxy g;
+        g.Load(gConf, this->FixedTime());
 
-    for (const auto& gConf : galaxies) {
-        Galaxy g(gConf);
-        data d = g.New();
-
-        sim.append(d);
+        data d = g.New(init_acc);
+        sim.Append(d, init_acc);
     }
 
     return sim;
@@ -34,5 +39,10 @@ float Config::FixedTime() const {
     return this->conf[Y_FIXED_TIME].as<float>(0.1f);
 }
 
+float Config::Theta() const {
+    return this->conf[Y_THETA].as<float>(1.0f);
+}
+
 #undef Y_GALAXIES
 #undef Y_FIXED_TIME
+#undef Y_THETA

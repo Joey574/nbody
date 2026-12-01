@@ -1,6 +1,6 @@
 #include "CommandBuffer.hpp"
 
-void CommandBuffer::init(const LogicalDevice& ldevice, uint32_t frames) { 
+void CommandBuffer::init(const LogicalDevice& ldevice, uint32_t frames) {
     vk::CommandPoolCreateInfo poolInfo {
         .flags = vk::CommandPoolCreateFlagBits::eResetCommandBuffer,
         .queueFamilyIndex = ldevice.QueueIdx()
@@ -10,7 +10,7 @@ void CommandBuffer::init(const LogicalDevice& ldevice, uint32_t frames) {
 
     commandBuffers.clear();
     vk::CommandBufferAllocateInfo allocInfo {
-        .commandPool = commandPool,
+        .commandPool = *commandPool,
         .level = vk::CommandBufferLevel::ePrimary,
         .commandBufferCount = frames
     };

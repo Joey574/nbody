@@ -1,103 +1,159 @@
-#include "galaxy.hpp"
-#include <algorithm>
-#include <any>
+#include "galaxy/galaxy.hpp"
+#include "galaxy/galaxy_yaml.hpp"
+#include "data/data.hpp"
+#include "util/util.hpp"
+
 #include <stdexcept>
 #include <random>
+#include <utility>
+#include <string>
+#include <vector>
 #include <yaml-cpp/node/node.h>
 
-#define TAU 6.28318530718
-
-#define TYPE "type"
-#define POINTS "points"
-#define SEED "seed"
-#define X_POS "x_pos"
-#define Y_POS "y_pos"
-#define X_VEL "x_vel"
-#define Y_VEL "y_vel"
-#define CENTER_MASS "center_mass"
-
-#define Y_UN_INNER_RADIUS "inner_radius"
-#define Y_UN_OUTER_RADIUS "outer_radius"
-
-data Galaxy::New() const {
-    // for now we're just gonna hard code a uniform generation
-    data d(this->points, true);
-
-    const float inner_rad = std::any_cast<float>(this->conf.at(Options::UN_INNER_RADIUS));
-    const float outer_rad = std::any_cast<float>(this->conf.at(Options::UN_OUTER_RADIUS));
-
-    std::uniform_real_distribution<float> angle(0.0f, 1.0f);
-
-    size_t i = 0;
-    if (this->center_mass > 0.0f) {
-        d.posx()[0] = this->x_pos;
-        d.posy()[0] = this->y_pos;
-        d.velx()[0] = this->x_vel;
-        d.vely()[0] = this->y_vel;
-        d.mass()[0] = this->center_mass;
-        i++;
+namespace {
+    template<size_t... Is>
+    std::string KnownTypesImpl(std::index_sequence<Is...>) {
+        std::string s;
+        const auto add = [&s](const char* name) {
+            if (!s.empty()) s += ", ";
+            s += name;
+        };
+        (add(std::variant_alternative_t<Is, Galaxy::Shape>::name), ...);
+        return s;
     }
 
-    const float t = inner_rad / outer_rad;
-    const float t2 = t*t;
-
-    for (; i < this->points; i++) {
-        const float a = angle(gen) * TAU;
-
-        const float r = angle(gen) * (1.0f - t2) + t2;
-        const float scale = outer_rad * sqrtf(r);
-
-        const float sin_a = sinf(a);
-        const float cos_a = cosf(a);
-
-        const float vel = this->center_mass > 0.0f ?
-            (sqrtf(this->center_mass / scale)) :
-            1.0f;
-
-        d.posx()[i] = (cos_a * scale) + this->x_pos;
-        d.posy()[i] = (sin_a * scale) + this->y_pos;
-        d.velx()[i] = (sin_a * vel)   + this->x_vel;
-        d.vely()[i] = (-cos_a * vel)  + this->y_vel;
-        d.mass()[i] = 1.0f;
+    std::string KnownTypes() {
+        return KnownTypesImpl(std::make_index_sequence<std::variant_size_v<Galaxy::Shape>>{});
     }
 
+    template <size_t I = 0>
+    Galaxy::Shape LoadShape(const std::string& type, const YAML::Node& n) {
+        if constexpr (I == std::variant_size_v<Galaxy::Shape>) {
+            throw std::invalid_argument("unknown galaxy type '" + type + "' (known: " + KnownTypes() +  ")");
+        } else {
+            using S = std::variant_alternative_t<I, Galaxy::Shape>;
+            if (type == S::name) return S::Load(n);
+            return LoadShape<I+1>(type, n);
+        }
+    }
+
+    uint64_t RandomSeed() {
+        std::random_device rd;
+        return (static_cast<uint64_t>(rd()) << 32) | rd();
+    }
+}; // namespace
+
+void Galaxy::Load(const YAML::Node& n, float ft) {
+    std::string type = galaxy_yaml::Require<std::string>(n, "type", "galaxy");
+    std::transform(type.begin(), type.end(), type.begin(), ::tolower);
+    const char* ctx = type.c_str();
+
+    points = galaxy_yaml::Require<size_t>(n, "points", ctx);
+    galaxy_yaml::Check(points >= 1, ctx, "'points' must be at least 1");
+
+    seed = galaxy_yaml::Optional<uint64_t>(n, "seed", RandomSeed(), ctx);
+
+    const float ft_inv = 1.0f / ft;
+
+    x_pos = galaxy_yaml::Optional<float>(n, "x_pos", x_pos, ctx);
+    y_pos = galaxy_yaml::Optional<float>(n, "y_pos", y_pos, ctx);
+    x_vel = galaxy_yaml::Optional<float>(n, "x_vel", x_vel, ctx) * ft_inv;
+    y_vel = galaxy_yaml::Optional<float>(n, "y_vel", y_vel, ctx) * ft_inv;
+
+    center_mass = galaxy_yaml::Optional<float>(n, "center_mass", center_mass, ctx);
+    spin = galaxy_yaml::Optional<float>(n, "spin", spin, ctx);
+    softening = galaxy_yaml::Optional<float>(n, "softening", softening, ctx);
+    galaxy_yaml::Check(softening >= 0.0f, ctx, "'softening' must be >= 0");
+
+    shape = LoadShape(type, n);
+}
+
+data Galaxy::New(bool init_acc) const {
+    data d(points, init_acc);
+    std::mt19937 rng(seed);
+
+    float* __restrict px = d.PosX();
+    float* __restrict py = d.PosY();
+    float* __restrict ma = d.Mass();
+
+    size_t first = 0;
+    if (HasCenter()) {
+        px[0] = x_pos;
+        py[0] = y_pos;
+        ma[0] = center_mass;
+        first = 1;
+    }
+
+    const size_t n = points-first;
+    std::visit([&](const auto& s) {
+        s.Generate(std::span<float>(px+first, n), std::span<float>(py+first, n), rng);
+    }, shape);
+
+    #pragma omp parallel for schedule(static)
+    for (size_t i = first; i < points; i++) {
+        px[i] += x_pos;
+        py[i] += y_pos;
+        ma[i] = 1.0f;
+    }
+
+    SetInitialVelocity(d, first);
     return d;
 }
 
-void Galaxy::Load(const YAML::Node yaml) {
-    std::string typeName = yaml[TYPE].as<std::string>();
-    std::transform(typeName.begin(), typeName.end(), typeName.begin(), ::tolower);
+void Galaxy::SetInitialVelocity(data& d, size_t first) const {
 
-    if (typeName == "spiral") {
-        type = Type::Spiral;
-    } else if (typeName == "cluster") {
-        type = Type::Cluster;
-    } else if (typeName == "uniform") {
-        type = Type::Uniform;
+    // alias
+    const size_t total = d.Bodies();
+    const float* __restrict px = d.PosX();
+    const float* __restrict py = d.PosY();
+    const float* __restrict ma = d.Mass();
+    float* __restrict vx = d.VelX();
+    float* __restrict vy = d.VelY();
 
-        conf[Options::UN_INNER_RADIUS] = yaml[Y_UN_INNER_RADIUS].as<float>();
-        conf[Options::UN_OUTER_RADIUS] = yaml[Y_UN_OUTER_RADIUS].as<float>();
-    } else if (typeName == "voronoi") {
-        type = Type::Voronoi;
-    } else {
-        throw std::invalid_argument(typeName + " not recognized as an init method");
+    if (HasCenter()) {
+        vx[0] = x_vel;
+        vy[0] = y_vel;
     }
 
-    this->points = yaml[POINTS].as<size_t>();
+    const size_t n = total  - first;
+    if (!n) return;
 
-    std::default_random_engine urng(std::random_device{}());
-    std::uniform_int_distribution<size_t> tmp(0, std::numeric_limits<size_t>::max());
+    std::vector<float> r2(n);
+    #pragma omp parallel for simd schedule(static)
+    for (size_t i = 0; i < n; i++) {
+        const float dx = px[first + i] - x_pos;
+        const float dy = py[first + i] - y_pos;
+        r2[i] = dx*dx + dy*dy;
+    }
 
-    this->seed = yaml[SEED].as<uint64_t>(tmp(urng));
-    this->gen = std::default_random_engine(seed);
+    std::vector<size_t> order(n);
+    std::iota(order.begin(), order.end(), 0);
+    std::sort(order.begin(), order.end(), [&](size_t a, size_t b){ return r2[a] < r2[b]; });
 
-    this->x_pos = yaml[X_POS].as<float>(0.0f);
-    this->y_pos = yaml[Y_POS].as<float>(0.0f);
+    const float softsq = softening * softening;
+    double enclosed = HasCenter() ? center_mass : 0.0f;
 
-    this->x_vel = yaml[X_VEL].as<float>(0.0f);
-    this->y_vel = yaml[Y_VEL].as<float>(0.0f);
+    for (const size_t i : order) {
+        const size_t k = first + i;
+        const double m = ma[k];
+        const double m_enc = enclosed + 0.5 * m;
+        enclosed += m;
 
-    this->center_mass = yaml[CENTER_MASS].as<float>(-1.0f);
+        if (r2[i] < util::epsl) {
+            vx[k] = x_vel;
+            vy[k] = y_vel;
+            continue;
+        }
+
+        const float r = sqrtf(r2[i]);
+        const float v2 = (float)m_enc * r2[i] / powf(r2[i] + softsq, 1.5f);
+        const float v = spin * sqrtf(v2);
+
+        const float dx = px[k] - x_pos;
+        const float dy = py[k] - y_pos;
+        vx[k] = -dy / r * v + x_vel;
+        vy[k] = dx / r * v + y_vel;
+    }
 }
 
 uint64_t Galaxy::Seed() const noexcept {
@@ -108,35 +164,10 @@ size_t Galaxy::Points() const noexcept {
     return this->points;
 }
 
-Galaxy::Type Galaxy::GalaxyType() const noexcept {
-    return this->type;
-}
-
 std::string Galaxy::GalaxyString() const noexcept {
-    switch (this->type) {
-        case Type::None:
-            return "None";
-        case Type::Spiral:
-            return "Spiral";
-        case Type::Cluster:
-            return "Cluster";
-        case Type::Uniform:
-            return "Uniform";
-        case Type::Voronoi:
-            return "Voronoi";
-        default:
-            return "Unknown";
-    }
+    return std::visit([](const auto& s) {
+        return std::string(std::decay_t<decltype(s)>::name);
+    }, shape);
 }
 
-#undef TAU
-#undef TYPE
-#undef POINTS
-#undef SEED
-#undef X_POS
-#undef Y_POS
-#undef X_VEL
-#undef Y_VEL
-#undef CENTER_MASS
-#undef Y_UN_INNER_RADIUS
-#undef Y_UN_OUTER_RADIUS
+const Galaxy::Shape& Galaxy::GetShape() const noexcept { return shape; }

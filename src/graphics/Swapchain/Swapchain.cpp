@@ -1,14 +1,21 @@
 #include "Swapchain.hpp"
 
+#include <stdexcept>
+#include <limits>
+#include <stdexcept>
+
 void Swapchain::init(const PhysicalDevice& pdevice, const LogicalDevice& ldevice, const vk::raii::SurfaceKHR& surface, GLFWwindow* window) {
     const auto& pd = pdevice.Device();
     const auto& ld = ldevice.Device();
 
-    swapChain = nullptr;
-    
+    this->cleanup();
+
     auto sfCapabilities = pd.getSurfaceCapabilitiesKHR(surface);
     swapChainExtent = chooseSwapExtent(sfCapabilities, window);
     swapChainSurfaceFormat = chooseSwapSurfaceFormat(pd.getSurfaceFormatsKHR(surface));
+
+    const vk::ImageUsageFlags usage = vk::ImageUsageFlagBits::eColorAttachment | extraUsage;
+    if ((sfCapabilities.supportedUsageFlags & usage) != usage) throw std::runtime_error("surface does not support the requested swapchain image usage");
 
     vk::SwapchainCreateInfoKHR swapChainCreateInfo {
         .surface = surface,
@@ -17,7 +24,7 @@ void Swapchain::init(const PhysicalDevice& pdevice, const LogicalDevice& ldevice
         .imageColorSpace = swapChainSurfaceFormat.colorSpace,
         .imageExtent = swapChainExtent,
         .imageArrayLayers = 1,
-        .imageUsage = vk::ImageUsageFlagBits::eColorAttachment,
+        .imageUsage = usage,
         .imageSharingMode = vk::SharingMode::eExclusive,
         .preTransform = sfCapabilities.currentTransform,
         .compositeAlpha = vk::CompositeAlphaFlagBitsKHR::eOpaque,
@@ -31,18 +38,29 @@ void Swapchain::init(const PhysicalDevice& pdevice, const LogicalDevice& ldevice
     image_views(ld);
 }
 
-void Swapchain::recreate(const PhysicalDevice& pdevice, const LogicalDevice& ldevice, const vk::raii::SurfaceKHR& surface, GLFWwindow* window) {
+bool Swapchain::recreate(const PhysicalDevice& pdevice, const LogicalDevice& ldevice, const vk::raii::SurfaceKHR& surface, GLFWwindow* window) {
     const auto& ld = ldevice.Device();
 
     int w, h = 0;
     glfwGetFramebufferSize(window, &w, &h);
-    while (w == 0 || h == 0) {
+    while ((w == 0 || h == 0) && !glfwWindowShouldClose(window)) {
         glfwGetFramebufferSize(window, &w, &h);
         glfwWaitEvents();
     }
 
+    if (glfwWindowShouldClose(window)) {
+        return false;
+    }
+
     ld.waitIdle();
     init(pdevice, ldevice, surface, window);
+    return true;
+}
+
+void Swapchain::cleanup() {
+    swapChainImageViews.clear();
+    swapChainImages.clear();
+    swapChain = nullptr;
 }
 
 void Swapchain::image_views(const vk::raii::Device& ldevice) {
@@ -83,6 +101,8 @@ vk::PresentModeKHR Swapchain::chooseSwapPresentMode(const std::vector<vk::Presen
 }
 
 vk::SurfaceFormatKHR Swapchain::chooseSwapSurfaceFormat(const std::vector<vk::SurfaceFormatKHR>& formats) {
+    if (formats.empty()) throw std::runtime_error("surface exposes no supported formats");
+
     for (const auto& f : formats) {
         if (f.format == vk::Format::eB8G8R8A8Srgb && f.colorSpace == vk::ColorSpaceKHR::eSrgbNonlinear) {
             return f;

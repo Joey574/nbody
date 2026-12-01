@@ -1,4 +1,4 @@
-#pragma ocne
+#pragma once
 #include "definitions/graphics.hpp" // IWYU pragma: keep
 
 #include <functional>

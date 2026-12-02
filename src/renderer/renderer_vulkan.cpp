@@ -12,6 +12,13 @@ Comments: Most of this code is ripped from https://docs.vulkan.org/tutorial/late
 #include <cstdio>
 #include <stdexcept>
 
+namespace {
+    alignas(uint32_t) constexpr const unsigned char shaderBytes[] = {
+        #include "circles.spv.inc"
+    };
+
+};
+
 void renderer::InitVulkan(const cliargs& cli) {
     if (volkInitialize() != VK_SUCCESS) {
         throw std::runtime_error("no vulkan loader on this machine");
@@ -132,7 +139,7 @@ void renderer::InitSurface() {
 }
 
 void renderer::GraphicsPipeline() {
-    vk::raii::ShaderModule shaderModule = vutil::createShaderModule(ldevice, reinterpret_cast<const unsigned char*>(renderer::shaderBytes), renderer::shaderSize);
+    vk::raii::ShaderModule shaderModule = vutil::createShaderModule(ldevice, reinterpret_cast<const unsigned char*>(shaderBytes), sizeof(shaderBytes));
 
     vk::PipelineShaderStageCreateInfo vertShaderStageInfo {
         .stage  = vk::ShaderStageFlagBits::eVertex,

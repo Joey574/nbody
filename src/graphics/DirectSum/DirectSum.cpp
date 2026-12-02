@@ -8,8 +8,8 @@
 #include <stdexcept>
 
 namespace {
-    alignas(uint32_t) constexpr unsigned char computeShaderBytes[] = {
-        #embed "../../shaders/compiled/direct_sum.spv"
+    alignas(uint32_t) constexpr const unsigned char computeShaderBytes[] = {
+        #include "direct_sum.spv.inc"
     };
 }
 

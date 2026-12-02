@@ -8,6 +8,9 @@ set(GLFW_BUILD_TESTS       OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_EXAMPLES    OFF CACHE BOOL "" FORCE)
 set(GLFW_INSTALL           OFF CACHE BOOL "" FORCE)
 
+set(SHADER_SRC_DIR ${CMAKE_SOURCE_DIR}/src/shaders/compiled)
+set(SHADER_INC_DIR ${CMAKE_SOURCE_DIR}/src/shaders/inc)
+
 FetchContent_Declare(
   yaml-cpp
   GIT_REPOSITORY https://github.com/jbeder/yaml-cpp.git
@@ -77,7 +80,37 @@ file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS
 list(REMOVE_ITEM CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp)
 
 add_library(nbody_core STATIC ${CORE_SOURCES})
-target_include_directories(nbody_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+
+file(GLOB_RECURSE SHADER_FILES CONFIGURE_DEPENDS ${SHADER_SRC_DIR}/*.spv)
+
+set(SHADER_INCS "")
+foreach(shader ${SHADER_FILES})
+  get_filename_component(name ${shader} NAME)
+  set(inc ${SHADER_INC_DIR}/${name}.inc)
+
+  add_custom_command(
+    OUTPUT ${inc}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${SHADER_INC_DIR}
+    COMMAND ${CMAKE_COMMAND}
+      -DINPUT=${shader} -DOUTPUT=${inc}
+      -P ${CMAKE_SOURCE_DIR}/cmake/embed.cmake
+    DEPENDS ${shader} ${CMAKE_SOURCE_DIR}/cmake/embed.cmake
+    COMMENT "Embedding ${name}"
+    VERBATIM
+  )
+
+  list(APPEND SHADER_INCS ${inc})
+endforeach()
+
+add_custom_target(shader_incs DEPENDS ${SHADER_INCS})
+add_dependencies(nbody_core shader_incs)
+
+target_include_directories(
+  nbody_core
+  PUBLIC
+  ${CMAKE_CURRENT_SOURCE_DIR}
+  ${SHADER_INC_DIR}
+)
 
 target_link_libraries(nbody_core PUBLIC
     nbody_options

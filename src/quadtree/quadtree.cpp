@@ -1,4 +1,5 @@
 #include "quadtree/quadtree.hpp"
+#include "util/util.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -49,14 +50,10 @@ void quadtree::Insert(const data& d) {
     }
 
     // morton code sort
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for simd schedule(static)
     for (size_t i = 0; i < n; i++) {
-        const size_t b = keys_[i] & 0xFFFFFFFFu;
-        uint32_t ix = (uint32_t)std::clamp((px[b] - ox) * scale, 0.0f, 65535.0f);
-        uint32_t iy = (uint32_t)std::clamp((py[b] - oy) * scale, 0.0f, 65535.0f);
-
-        uint32_t code = util::part1By1(ix) | (util::part1By1(iy) << 1);
-        keys_[i] = ((uint64_t)code << 32) | (uint32_t)i;
+        const uint32_t b = util::keyData(keys_[i]);
+        keys_[i] = util::mortonCode2D(px[b], py[b], ox, oy, scale, b);
     }
 
     if (!util::insertion_sort_capped(keys_, 8 * n)) {
@@ -64,7 +61,7 @@ void quadtree::Insert(const data& d) {
     }
 
     for (size_t i = 0; i < n; i++) {
-        const size_t b = keys_[i] & 0xFFFFFFFFu;
+        const size_t b = util::keyData(keys_[i]);
         InsertPoints(px[b], py[b], ma[b]);
     }
 

@@ -9,7 +9,7 @@
 
 namespace {
     alignas(uint32_t) constexpr unsigned char computeShaderBytes[] = {
-        #embed "../../shaders/compiled/direct_sum.spv"
+        #include "../../shaders/compiled/direct_sum.spv"
     };
 }
 

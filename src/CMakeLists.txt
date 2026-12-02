@@ -73,10 +73,11 @@ target_compile_definitions(nbody_options INTERFACE $<$<CONFIG:Debug>:DEBUG>)
 
 file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS
   ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.hpp)
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.hpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.h)
 list(REMOVE_ITEM CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp)
 
-add_library(nbody_core STATIC ${CORE_SOURCES} "octree/octree.h" "octree/oct.h" "octree/oct.cpp" "octree/octree.cpp" "octree/octree_sim.cpp")
+add_library(nbody_core STATIC ${CORE_SOURCES})
 target_include_directories(nbody_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
 target_link_libraries(nbody_core PUBLIC
@@ -91,7 +92,7 @@ target_link_libraries(nbody_core PUBLIC
     ${CMAKE_DL_LIBS}
 )
 
-add_executable(nbody main.cpp "octree/octree.h" "octree/oct.h" "octree/oct.cpp" "octree/octree.cpp" "octree/octree_sim.cpp")
+add_executable(nbody main.cpp)
 target_link_libraries(nbody PRIVATE nbody_core)
 if(NOT MSVC)
   target_link_options(nbody PRIVATE $<$<CONFIG:Release>:-s>)

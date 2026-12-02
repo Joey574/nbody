@@ -1,11 +1,12 @@
 #pragma once
-#include "definitions/macros.hpp"
-
 #include <algorithm>
 #include <cstddef>
+#include <emmintrin.h>
 #include <string>
 #include <cstdint>
 #include <vector>
+
+#define MEM_ALIGNMENT 64
 
 #if defined(__ARM_NEON) || defined(__ARM_NEON__)
     #include <arm_neon.h>
@@ -297,6 +298,8 @@ namespace util {
         static inline const __m256 _epsl = _mm256_set1_ps(epsl);
         static inline const __m256 _opf = _mm256_set1_ps(1.5f);
         static inline const __m256 _pf = _mm256_set1_ps(0.5f);
+        static inline const __m256 _zero = _mm256_setzero_ps();
+        static inline const __m256 _m2ds = _mm256_set1_ps(65535.0f);
 
         static inline reg load(const float* p) { return _mm256_load_ps(p); }
         static inline void store(float* p, reg r) { _mm256_store_ps(p, r); }
@@ -333,7 +336,7 @@ namespace util {
         static inline reg set1(float f) { return _mm256_set1_ps(f); }
         static inline ireg set1i(int v) { return _mm256_set1_epi32(v); }
 
-        static inline reg zero() { return _mm256_setzero_ps(); }
+        static inline reg zero() { return _zero; }
 
         static inline reg min(reg a, reg b) { return _mm256_min_ps(a, b); }
         static inline reg max(reg a, reg b) { return _mm256_max_ps(a, b); }
@@ -342,6 +345,7 @@ namespace util {
             reg r = _mm256_rsqrt_ps(d2);
             return r * (_opf - _pf * d2 * r * r);
         }
+
         static inline float hsum(reg r) {
             __m128 vlow  = _mm256_castps256_ps128(r);
             __m128 vhigh = _mm256_extractf128_ps(r, 1);
@@ -354,6 +358,35 @@ namespace util {
             __m128 v32   = _mm_add_ss(v64, swiz);
 
             return _mm_cvtss_f32(v32);
+        }
+
+        static inline ireg quantize(reg v, reg origin, reg scale, reg maxCell) {
+            return _mm256_cvtps_epi32(_mm256_min_ps(_mm256_max_ps((v - origin) * scale, _mm256_setzero_ps()), maxCell));
+        }
+
+        static inline ireg part1By1(ireg v) {
+            const __m256i p1 = _mm256_set1_epi32(0x0000FFFF);
+            const __m256i p2 = _mm256_set1_epi32(0x00FF00FF);
+            const __m256i p3 = _mm256_set1_epi32(0x0F0F0F0F);
+            const __m256i p4 = _mm256_set1_epi32(0x33333333);
+            const __m256i p5 = _mm256_set1_epi32(0x55555555);
+
+            v &= p1;
+            v = (v | _mm256_sll_epi32(v, _mm_set1_epi16(8))) & p2;
+            v = (v | _mm256_sll_epi32(v, _mm_set1_epi16(4))) & p3;
+            v = (v | _mm256_sll_epi32(v, _mm_set1_epi16(2))) & p4;
+            v = (v | _mm256_sll_epi32(v, _mm_set1_epi16(1))) & p5;
+            return v;
+        }
+
+        static inline ireg mortonCode2Di(ireg ix, ireg iy) {
+            return part1By1(ix) | (_mm256_sll_epi32(iy, _mm_set1_epi16(1)));
+        }
+
+        static inline ireg mortonCode2D(reg x, reg y, reg ox, reg oy, reg scale) {
+            const __m256i ix = quantize(x, ox, scale, _m2ds);
+            const __m256i iy = quantize(y, oy, scale, _m2ds);
+            return mortonCode2Di(ix, iy);
         }
     #else
         using reg = float;

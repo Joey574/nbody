@@ -1,6 +1,5 @@
 #include "gtest/gtest.h"
 
-#include "definitions/macros.hpp"
 #include "util/util.hpp"
 
 TEST(UtilParsing, AlignedSizeRoundsUpToMemoryAlignment) {

@@ -1,8 +1,8 @@
 #pragma once
 #include "definitions/macros.hpp"
 
+#include <algorithm>
 #include <cstddef>
-#include <climits>
 #include <string>
 #include <cstdint>
 #include <vector>
@@ -110,42 +110,45 @@ namespace util {
         return v;
     }
 
-    // https://stackoverflow.com/questions/26856268/morton-index-from-2d-point-with-floats
-    static_assert(
-        (sizeof(int) == sizeof(float)) &&
-        (sizeof(int)*CHAR_BIT == 32) &&
-        (sizeof(long long)*CHAR_BIT == 64),
-        "We need 32-bit ints and floats, and 64-bit long longs!"
-    );
-    static inline long long morton_code(float x, float y) {
-        auto ix = reinterpret_cast<const unsigned&>(x);
-        auto iy = reinterpret_cast<const unsigned&>(y);
+    static inline uint32_t part1By2(uint32_t v) {
+        v &= 0x000003FF;
+        v = (v | (v << 16)) & 0x030000FF;
+        v = (v | (v <<  8)) & 0x0300F00F;
+        v = (v | (v <<  4)) & 0x030C30C3;
+        v = (v | (v <<  2)) & 0x09249249;
+        return v;
+    }
 
-        const auto ixs = static_cast<int>(ix) >> 31;
-        const auto iys = static_cast<int>(iy) >> 31;
+    static inline uint32_t quantize(float v, float origin, float scale, float maxCell) {
+        return (uint32_t)std::clamp((v - origin) * scale, 0.0f, maxCell);
+    }
 
-        ix = (((ix & 0x7FFFFFFFL) ^ ixs) - ixs) + 0x7FFFFFFFL;
-        iy = (((iy & 0x7FFFFFFFL) ^ iys) - iys) + 0x7FFFFFFFL;
+    static inline uint64_t packKey(uint32_t code, uint32_t data) {
+        return ((uint64_t)code << 32) | data;
+    }
 
-        long long xx = ix;
-        long long yy = iy;
+    static inline uint32_t keyCode(uint64_t key) { return (uint32_t)(key >> 32); }
+    static inline uint32_t keyData(uint64_t key) { return (uint32_t)(key & 0xFFFFFFFFu); }
 
-        xx = (xx | (xx << 16)) & 0x0000FFFF0000FFFFLL;
-        yy = (yy | (yy << 16)) & 0x0000FFFF0000FFFFLL;
+    static inline uint32_t mortonCode2D(uint32_t ix, uint32_t iy) {
+        return part1By1(ix) | (part1By1(iy) << 1);
+    }
 
-        xx = (xx | (xx << 8 )) & 0x00FF00FF00FF00FFLL;
-        yy = (yy | (yy << 8 )) & 0x00FF00FF00FF00FFLL;
+    static inline uint64_t mortonCode2D(float x, float y, float ox, float oy, float scale, uint32_t data) {
+        const uint32_t ix = quantize(x, ox, scale, 65535.0f);
+        const uint32_t iy = quantize(y, oy, scale, 65535.0f);
+        return packKey(mortonCode2D(ix, iy), data);
+    }
 
-        xx = (xx | (xx << 4 )) & 0x0F0F0F0F0F0F0F0FLL;
-        yy = (yy | (yy << 4 )) & 0x0F0F0F0F0F0F0F0FLL;
+    static inline uint32_t mortonCode3D(uint32_t ix, uint32_t iy, uint32_t iz) {
+        return part1By2(ix) | (part1By2(iy) << 1) | (part1By2(iz) << 2);
+    }
 
-        xx = (xx | (xx << 2 )) & 0x3333333333333333LL;
-        yy = (yy | (yy << 2 )) & 0x3333333333333333LL;
-
-        xx = (xx | (xx << 1 )) & 0x5555555555555555LL;
-        yy = (yy | (yy << 1 )) & 0x5555555555555555LL;
-
-        return xx | (yy << 1);
+    static inline uint64_t mortonCode3D(float x, float y, float z, float ox, float oy, float oz, float scale, uint32_t data) {
+        const uint32_t ix = quantize(x, ox, scale, 1023.0f);
+        const uint32_t iy = quantize(y, oy, scale, 1023.0f);
+        const uint32_t iz = quantize(z, oz, scale, 1023.0f);
+        return packKey(mortonCode3D(ix, iy, iz), data);
     }
 
     static inline constexpr float epsl = 1e-12f;

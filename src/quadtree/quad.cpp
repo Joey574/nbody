@@ -6,7 +6,6 @@
 void quads::push(float x, float y, float s) {
     if (size_+1 > capacity_) reserve(capacity_ ? capacity_*2 : 64);
 
-
     quad_x_[size_] = x;
     quad_y_[size_] = y;
     quad_s_[size_] = s;

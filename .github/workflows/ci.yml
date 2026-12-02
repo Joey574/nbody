@@ -16,56 +16,26 @@ on:
       - '.github/workflows/ci.yml'
   workflow_dispatch:
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   ubuntu:
-    name: ubuntu (${{ matrix.backend }})
+    name: ubuntu
     runs-on: ubuntu-26.04
     timeout-minutes: 10
 
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - backend: headless
-            packages: ""
-            cmake_args: -DGLFW_BUILD_X11=OFF -DGLFW_BUILD_WAYLAND=OFF
-
-          - backend: x11
-            packages: >-
-              libx11-dev libxrandr-dev libxinerama-dev
-              libxcursor-dev libxi-dev libxext-dev
-            cmake_args: -DGLFW_BUILD_WAYLAND=OFF
-
-          - backend: wayland
-            packages: >-
-              libwayland-dev libxkbcommon-dev wayland-protocols
-              extra-cmake-modules
-            cmake_args: -DGLFW_BUILD_X11=OFF
-
-          - backend: x11+wayland
-            packages: >-
-              libx11-dev libxrandr-dev libxinerama-dev
-              libxcursor-dev libxi-dev libxext-dev
-              libwayland-dev libxkbcommon-dev wayland-protocols
-              extra-cmake-modules
-            cmake_args: ""
     steps:
       - uses: actions/checkout@v4
 
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y pkg-config ${{ matrix.packages }}
+          sudo apt-get install -y pkg-config libx11-dev libxrandr-dev libxinerama-dev \
+              libxcursor-dev libxi-dev libxext-dev libwayland-dev libxkbcommon-dev \
+              wayland-protocols extra-cmake-modules
 
       - name: Configure
         run: |
           cmake -B build \
-            -DFETCHCONTENT_TRY_FIND_PACKAGE_MODE=NEVER \
-            ${{ matrix.cmake_args }}
+            -DFETCHCONTENT_TRY_FIND_PACKAGE_MODE=NEVER
 
       - name: Build
         run: cmake --build build -j

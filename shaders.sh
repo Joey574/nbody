@@ -1,4 +1,4 @@
-SRC="./src/shaders"
+SRC="./src/shaders/src"
 OUT="./src/shaders/compiled"
 
 slangc \

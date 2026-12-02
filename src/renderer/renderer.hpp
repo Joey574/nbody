@@ -137,12 +137,8 @@ struct renderer {
         );
         std::vector<const char*> GetRequiredInstanceExtensions();
 
-
         static uint32_t ChooseSwapMinImageCount(const vk::SurfaceCapabilitiesKHR& capabilities);
         static uint32_t FindQueueFamilies(vk::raii::PhysicalDevice physicalDevice);
         static void FramebufferResizeCallback(GLFWwindow* window, int width, int height);
         static VKAPI_ATTR vk::Bool32 VKAPI_CALL DebugCallback(vk::DebugUtilsMessageSeverityFlagBitsEXT severity, vk::DebugUtilsMessageTypeFlagsEXT type, const vk::DebugUtilsMessengerCallbackDataEXT* pCallbackData, void* pUserData);
-
-        static const unsigned char shaderBytes[];
-        static const size_t shaderSize;
 };

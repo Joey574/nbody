@@ -56,15 +56,11 @@ void octree::Insert(const data& d) {
         std::iota(keys_.begin(), keys_.end(), 0);
     }
 
-#pragma omp parallel for schedule(static)
+    // morton code sort
+    #pragma omp parallel for simd schedule(static)
     for (size_t i = 0; i < n; i++) {
-        const size_t b = keys_[i] & 0xFFFFFFFFu;
-        uint32_t ix = (uint32_t)std::clamp((px[b] - ox) * scale, 0.0f, 65535.0f);
-        uint32_t iy = (uint32_t)std::clamp((py[b] - oy) * scale, 0.0f, 65535.0f);
-        uint32_t iz = (uint32_t)std::clamp((pz[b] - oz) * scale, 0.0f, 65535.0f);
-
-        uint32_t code = util::part1By1(ix) | (util::part1By1(iy) << 1) | (util::part1By1(iz) << 2);
-        keys_[i] = ((uint64_t)code << 32) | (uint32_t)i;
+        const uint32_t b = util::keyData(keys_[i]);
+        keys_[i] = util::mortonCode3D(px[b], py[b], pz[b], ox, oy, oz, scale, b);
     }
 
     if (!util::insertion_sort_capped(keys_, 8 * n)) {
@@ -72,7 +68,7 @@ void octree::Insert(const data& d) {
     }
 
     for (size_t i = 0; i < n; i++) {
-        const size_t b = keys_[i] & 0xFFFFFFFFu;
+        const size_t b = util::keyData(keys_[i]);
         InsertPoints(px[b], py[b], pz[b], ma[b]);
     }
 

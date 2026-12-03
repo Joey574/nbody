@@ -16,7 +16,7 @@ void cliargs::Parse(int argc, char* argv[]) {
         } else if (v == "--bh") {
             bh = true;
         } else if (v == "--3d") {
-            threed = true;
+            _3d_ = true;
         } else if (v == "-q" || v == "--quiet") {
             quiet = true;
         } else if (v == "--refresh") {

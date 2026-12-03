@@ -29,10 +29,13 @@ void simulation::MovePoints(const float ft) noexcept {
     const size_t n = data_.Bodies();
     float* __restrict px = data_.PosX();
     float* __restrict py = data_.PosY();
+    float* __restrict pz = data_.PosZ();
     float* __restrict vx = data_.VelX();
     float* __restrict vy = data_.VelY();
+    float* __restrict vz = data_.VelZ();
     const float* ax = data_.AccX().Row(0);
     const float* ay = data_.AccY().Row(0);
+    const float* az = data_.AccZ().Row(0);
 
     const auto _ft = util::set1(ft);
     const size_t nv = n - (n % util::width);
@@ -41,29 +44,38 @@ void simulation::MovePoints(const float ft) noexcept {
     for (size_t i = 0; i < nv; i += util::width) {
         const auto _ax = util::load(&ax[i]);
         const auto _ay = util::load(&ay[i]);
+        const auto _az = util::load(&az[i]);
         auto _vx = util::load(vx+i);
         auto _vy = util::load(vy+i);
+        auto _vz = util::load(vz+i);
         auto _px = util::load(px+i);
         auto _py = util::load(py+i);
+        auto _pz = util::load(pz+i);
 
         _vx += _ax * _ft;
         _vy += _ay * _ft;
+        _vz += _az * _ft;
         _px += _vx * _ft;
         _py += _vy * _ft;
+        _pz += _vz * _ft;
 
         util::store(vx+i, _vx);
         util::store(vy+i, _vy);
+        util::store(vz + i, _vy);
         util::store(px+i, _px);
         util::store(py+i, _py);
+        util::store(pz + i, _pz);
     }
 
     size_t r = n - (n%util::width);
     for (size_t i = r; i < n; i++) {
         vx[i] += ax[i] * ft;
         vy[i] += ay[i] * ft;
+        vz[i] += az[i] * ft;
 
         px[i] += vx[i] * ft;
         py[i] += vy[i] * ft;
+        pz[i] += vz[i] * ft;
     }
 }
 

@@ -2,6 +2,7 @@
 #include "data/data.hpp"
 #include "cli/cli.hpp"
 #include "quadtree/quadtree.hpp"
+#include <octree/octree.h>
 
 #include "graphics/DirectSum/DirectSum.hpp"
 
@@ -20,7 +21,8 @@ struct simulation {
         simulation(const cliargs& f) :
             backend_(f.cpu ? (f.bh ? backend::CPU_BH : backend::CPU) : (f.bh ? backend::GPU_BH : backend::GPU)),
             data_(f.config.New(f.cpu)),
-            tree_(f.config.Theta())
+            tree_(f.config.Theta()),
+            _3d_(f._3d_)
             {}
 
         void InitGPU(const LogicalDevice& ld, const PhysicalDevice& pd);
@@ -45,8 +47,10 @@ struct simulation {
     private:
         data data_;
         backend backend_ = backend::CPU;
+        bool _3d_;
 
         quadtree tree_;
+        octree _3dtree_;
         DirectSum dsgpu_;
 
         std::chrono::nanoseconds UpdateCPU(const float ft) noexcept;

@@ -222,6 +222,44 @@ namespace util {
         a2y[0] -= ivy * p1m;
     }
 
+    static inline void apply_force_to_two(
+        float p1x,
+        float p1y,
+        float p1z,
+        float p1m,
+        float p2x,
+        float p2y,
+        float p2z,
+        float p2m,
+        float* __restrict a1x,
+        float* __restrict a1y,
+        float* __restrict a1z,
+        float* __restrict a2x,
+        float* __restrict a2y,
+        float* __restrict a2z
+    ) {
+        const float dx = p2x - p1x;
+        const float dy = p2y - p1y;
+        const float dz = p2z - p1z;
+        const float dsq = epsl + (dx * dx) + (dy * dy) + (dz * dz);
+
+        float inv = util::frsqrt(dsq);
+        inv = inv * (1.5f - 0.5f * dsq * inv * inv);
+
+        const float inv3 = inv * inv * inv;
+
+        const float ivx = dx * inv3;
+        const float ivy = dy * inv3;
+        const float ivz = dz * inv3;
+
+        a1x[0] += ivx * p2m;
+        a1y[0] += ivy * p2m;
+        a1z[0] += ivz * p2m;
+        a2x[0] -= ivx * p1m;
+        a2y[0] -= ivy * p1m;
+        a2z[0] -= ivz * p1m;
+    }
+
     #ifdef __AVX512F__
         using reg = __m512;
         using ireg = __m512i;

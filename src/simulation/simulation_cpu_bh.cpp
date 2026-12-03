@@ -17,7 +17,5 @@ std::chrono::nanoseconds simulation::UpdateCPUBH(const float ft) noexcept {
 		MovePoints(ft);
 	}
 
-	
-
 	return std::chrono::high_resolution_clock::now() - start;
 }

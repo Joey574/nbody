@@ -62,6 +62,7 @@ void cliargs::PrintUsage() const {
         "\n\nOPTIONS:"
         "\n\t-f, --file: config file for simulation"
         "\n\t--cpu: use cpu computation"
+        "\n\t--3d: uses the 3d octree instead of the quadtree"
         "\n\t--bh: use barnes-hut algorithm"
         "\n\t-q, --quiet: quiet perf output"
         "\n\t--refresh: set refresh rate of perf output"

@@ -1,4 +1,4 @@
-#include "octree.h"
+#include "octree.hpp"
 #include <util/util.hpp>
 
 #include <assert.h>

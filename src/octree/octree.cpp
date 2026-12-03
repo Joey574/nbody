@@ -1,4 +1,4 @@
-#include "octree.h"
+#include "octree.hpp"
 
 #include <algorithm>
 #include <cassert>

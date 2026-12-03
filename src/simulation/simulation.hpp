@@ -1,7 +1,6 @@
 #pragma once
 #include "data/data.hpp"
 #include "cli/cli.hpp"
-#include "quadtree/quadtree.hpp"
 #include <octree/octree.hpp>
 
 #include "graphics/DirectSum/DirectSum.hpp"
@@ -49,7 +48,6 @@ struct simulation {
         backend backend_ = backend::CPU;
         bool _3d_;
 
-        quadtree tree_;
         octree _3dtree_;
         DirectSum dsgpu_;
 

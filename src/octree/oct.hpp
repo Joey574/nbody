@@ -1,5 +1,5 @@
 #pragma once
-#include "util/node.hpp"
+#include "node.hpp"
 
 #include <utility>
 #include <cstddef>

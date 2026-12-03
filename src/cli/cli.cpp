@@ -14,8 +14,6 @@ void cliargs::Parse(int argc, char* argv[]) {
             cpu = true;
         } else if (v == "--bh") {
             bh = true;
-        } else if (v == "--3d") {
-            _3d_ = true;
         } else if (v == "-q" || v == "--quiet") {
             quiet = true;
         } else if (v == "--refresh") {

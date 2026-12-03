@@ -1,5 +1,5 @@
 #include "data/data.hpp"
-#include "util/node.hpp"
+#include "node.hpp"
 #include "oct.hpp"
 
 #include <cmath>

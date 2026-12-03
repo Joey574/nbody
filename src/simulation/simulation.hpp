@@ -2,7 +2,7 @@
 #include "data/data.hpp"
 #include "cli/cli.hpp"
 #include "quadtree/quadtree.hpp"
-#include <octree/octree.h>
+#include <octree/octree.hpp>
 
 #include "graphics/DirectSum/DirectSum.hpp"
 

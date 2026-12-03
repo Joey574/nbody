@@ -1,6 +1,6 @@
 #include "data/data.hpp"
 #include "util/node.hpp"
-#include "oct.h"
+#include "oct.hpp"
 
 #include <cmath>
 #include <utility>

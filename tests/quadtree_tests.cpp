@@ -4,7 +4,7 @@
 #include <utility>
 #include <vector>
 
-#include "quadtree/quadtree.hpp"
+#include "octree/octree.hpp"
 
 namespace {
     std::vector<float> SumAccelerationRows(const matrix& acceleration) {
@@ -40,7 +40,7 @@ namespace {
 }
 
 TEST(QuadtreeConstruction, ThetaIsStoredAsSquaredValue) {
-    quadtree tree(0.5f);
+    octree tree(0.5f);
     EXPECT_FLOAT_EQ(tree.Theta(), 0.5f);
 }
 
@@ -60,7 +60,7 @@ TEST(QuadtreeForces, ZeroThetaMatchesDirectPairwiseForces) {
     const auto expectedX = DirectAcceleration(particles, true);
     const auto expectedY = DirectAcceleration(particles, false);
 
-    quadtree tree(0.0f);
+    octree tree(0.0f);
     tree.Insert(particles);
     tree.Acc(particles);
 
@@ -81,7 +81,7 @@ TEST(QuadtreeForces, SingleBodyHasZeroAcceleration) {
     particles.PosY()[0] = -3.0f;
     particles.Mass()[0] = 10.0f;
 
-    quadtree tree(0.5f);
+    octree tree(0.5f);
     tree.Insert(particles);
     tree.Acc(particles);
 

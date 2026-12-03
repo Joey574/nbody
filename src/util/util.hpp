@@ -1,7 +1,6 @@
 #pragma once
 #include <algorithm>
 #include <cstddef>
-#include <emmintrin.h>
 #include <string>
 #include <cstdint>
 #include <vector>

@@ -6,6 +6,8 @@ A real-time N-body gravity simulator with a Vulkan renderer. Simulations are def
 
 This is a rewrite of an older project of mine, hopefully a whole lot better this time around.
 
+Heavily inspired by [this video](https://www.youtube.com/watch?v=nZHjD3cI-EU]), its a great watch and provided code inspiration
+
 ## Quick start
 
 ```bash

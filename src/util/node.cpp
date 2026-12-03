@@ -123,7 +123,7 @@ void nodes::Zero() {
 void nodes::Cleanup() {
     util::mem_aligned_free(node_x_); node_x_ = nullptr;
     util::mem_aligned_free(node_y_); node_y_ = nullptr;
-    util::mem_aligned_free(node_z_); node_y_ = nullptr;
+    util::mem_aligned_free(node_z_); node_z_ = nullptr;
     util::mem_aligned_free(node_m_); node_m_ = nullptr;
     util::mem_aligned_free(node_next_); node_next_ = nullptr;
     util::mem_aligned_free(node_children_); node_children_ = nullptr;

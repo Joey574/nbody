@@ -103,7 +103,6 @@ void octree::ComputeAccPointSimd(
     const auto _py = util::loadu(py);
     const auto _pz = util::loadu(pz);
 
-
     const float* __restrict nx = nodes_.X();
     const float* __restrict ny = nodes_.Y();
     const float* __restrict nz = nodes_.Z();

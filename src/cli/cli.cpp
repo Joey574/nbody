@@ -2,13 +2,6 @@
 #include <stdexcept>
 #include <string>
 
-#ifdef _WIN32
-    #include <Windows.h>
-    #include <io.h>
-#else
-    #include <unistd.h>
-#endif
-
 void cliargs::Parse(int argc, char* argv[]) {
     if (argc == 1) PrintUsage();
 

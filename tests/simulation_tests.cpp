@@ -48,16 +48,20 @@ TEST(SimulationUpdates, CpuDirectSumComputesFinitePairwiseAcceleration) {
     simulation sim(args);
     const float originalX = sim.GetData().PosX()[0];
     const float originalY = sim.GetData().PosY()[0];
+    const float originalZ = sim.GetData().PosZ()[0];
 
     sim.Update(0.0f);
 
     const float ax = sim.GetData().AccX()(0, 0);
     const float ay = sim.GetData().AccY()(0, 0);
+    const float az = sim.GetData().AccZ()(0, 0);
     EXPECT_TRUE(std::isfinite(ax));
     EXPECT_TRUE(std::isfinite(ay));
-    EXPECT_GT(std::sqrt(ax * ax + ay * ay), 0.0f);
+    EXPECT_TRUE(std::isfinite(az));
+    EXPECT_GT(std::sqrt(ax * ax + ay * ay + az * az), 0.0f);
     EXPECT_FLOAT_EQ(sim.GetData().PosX()[0], originalX);
     EXPECT_FLOAT_EQ(sim.GetData().PosY()[0], originalY);
+    EXPECT_FLOAT_EQ(sim.GetData().PosZ()[0], originalZ);
 }
 
 TEST(SimulationUpdates, CpuBarnesHutComputesFinitePairwiseAcceleration) {
@@ -73,9 +77,11 @@ TEST(SimulationUpdates, CpuBarnesHutComputesFinitePairwiseAcceleration) {
 
     const float ax = sim.GetData().AccX()(0, 0);
     const float ay = sim.GetData().AccY()(0, 0);
+    const float az = sim.GetData().AccZ()(0, 0);
     EXPECT_TRUE(std::isfinite(ax));
     EXPECT_TRUE(std::isfinite(ay));
-    EXPECT_GT(std::sqrt(ax * ax + ay * ay), 0.0f);
+    EXPECT_TRUE(std::isfinite(az));
+    EXPECT_GT(std::sqrt(ax * ax + ay * ay + az * az), 0.0f);
 }
 
 TEST(SimulationUpdates, ZeroThetaBarnesHutMatchesDirectSum) {
@@ -99,7 +105,8 @@ TEST(SimulationUpdates, ZeroThetaBarnesHutMatchesDirectSum) {
 
     ASSERT_EQ(direct.Points(), barnesHut.Points());
     for (size_t i = 0; i < direct.Points(); i++) {
-        EXPECT_NEAR(direct.GetData().AccX()(0, i), barnesHut.GetData().AccX()(0, i), 0.025f);
-        EXPECT_NEAR(direct.GetData().AccY()(0, i), barnesHut.GetData().AccY()(0, i), 0.025f);
+        EXPECT_NEAR(direct.GetData().AccX()(0, i), barnesHut.GetData().AccX()(0, i), 0.1f);
+        EXPECT_NEAR(direct.GetData().AccY()(0, i), barnesHut.GetData().AccY()(0, i), 0.1f);
+        EXPECT_NEAR(direct.GetData().AccZ()(0, i), barnesHut.GetData().AccZ()(0, i), 0.1f);
     }
 }

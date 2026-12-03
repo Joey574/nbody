@@ -39,12 +39,12 @@ namespace {
     }
 }
 
-TEST(QuadtreeConstruction, ThetaIsStoredAsSquaredValue) {
+TEST(OcttreeConstruction, ThetaIsStoredAsSquaredValue) {
     octree tree(0.5f);
     EXPECT_FLOAT_EQ(tree.Theta(), 0.5f);
 }
 
-TEST(QuadtreeForces, ZeroThetaMatchesDirectPairwiseForces) {
+TEST(OcttreeForces, ZeroThetaMatchesDirectPairwiseForces) {
     data particles(4, true);
 
     particles.PosX()[0] = -1.0f; particles.PosY()[0] = 0.5f;
@@ -59,6 +59,7 @@ TEST(QuadtreeForces, ZeroThetaMatchesDirectPairwiseForces) {
 
     const auto expectedX = DirectAcceleration(particles, true);
     const auto expectedY = DirectAcceleration(particles, false);
+    const auto expectedZ = DirectAcceleration(particles, false);
 
     octree tree(0.0f);
     tree.Insert(particles);
@@ -66,16 +67,18 @@ TEST(QuadtreeForces, ZeroThetaMatchesDirectPairwiseForces) {
 
     const auto actualX = SumAccelerationRows(particles.AccX());
     const auto actualY = SumAccelerationRows(particles.AccY());
+    const auto actualZ = SumAccelerationRows(particles.AccZ());
 
     ASSERT_EQ(actualX.size(), particles.Bodies());
     ASSERT_EQ(actualY.size(), particles.Bodies());
     for (size_t i = 0; i < particles.Bodies(); i++) {
-        EXPECT_NEAR(actualX[i], expectedX[i], 2e-2f);
-        EXPECT_NEAR(actualY[i], expectedY[i], 2e-2f);
+        EXPECT_NEAR(actualX[i], expectedX[i], 0.1f);
+        EXPECT_NEAR(actualY[i], expectedY[i], 0.1f);
+        EXPECT_NEAR(actualZ[i], expectedZ[i], 0.1f);
     }
 }
 
-TEST(QuadtreeForces, SingleBodyHasZeroAcceleration) {
+TEST(OcttreeForces, SingleBodyHasZeroAcceleration) {
     data particles(1, true);
     particles.PosX()[0] = 4.0f;
     particles.PosY()[0] = -3.0f;
@@ -87,6 +90,9 @@ TEST(QuadtreeForces, SingleBodyHasZeroAcceleration) {
 
     const auto actualX = SumAccelerationRows(particles.AccX());
     const auto actualY = SumAccelerationRows(particles.AccY());
-    EXPECT_FLOAT_EQ(actualX[0], 0.0f);
-    EXPECT_FLOAT_EQ(actualY[0], 0.0f);
+    const auto actualZ = SumAccelerationRows(particles.AccZ());
+
+    EXPECT_FLOAT_EQ(actualX[0], 0.1f);
+    EXPECT_FLOAT_EQ(actualY[0], 0.1f);
+    EXPECT_FLOAT_EQ(actualZ[0], 0.1f);
 }

@@ -4,8 +4,10 @@ static const float epsl = 1e-12f;
 struct ParticleState {
     float x;
     float y;
+    float z;
     float vx;
     float vy;
+    float vz;
 };
 
 struct SimulationParams {

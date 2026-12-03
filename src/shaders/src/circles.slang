@@ -5,8 +5,10 @@ static const float SUBPIXEL_GAIN = 0.85;
 struct ParticleState {
     float x;
     float y;
+    float z;
     float vx;
     float vy;
+    float vz;
 };
 
 struct UBO {

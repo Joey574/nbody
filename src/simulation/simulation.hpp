@@ -20,8 +20,7 @@ struct simulation {
         simulation(const cliargs& f) :
             backend_(f.cpu ? (f.bh ? backend::CPU_BH : backend::CPU) : (f.bh ? backend::GPU_BH : backend::GPU)),
             data_(f.config.New(f.cpu)),
-            tree_(f.config.Theta()),
-            _3d_(f._3d_)
+            _3dtree_(f.config.Theta())
             {}
 
         void InitGPU(const LogicalDevice& ld, const PhysicalDevice& pd);

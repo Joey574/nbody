@@ -14,7 +14,6 @@ struct cliargs {
         bool cpu = false;
         bool bh = false;
         bool quiet = false;
-        bool _3d_ = false;
 
         bool headless = false;
         std::string record;

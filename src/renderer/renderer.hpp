@@ -37,7 +37,7 @@ struct renderer {
         std::chrono::nanoseconds Render(simulation& sim, float dt, float ft, bool paused);
 
         void InitVulkan(const cliargs& cli);
-        void initRendering(const simulation& sim);
+        void InitRendering(const simulation& sim);
 
         bool ShouldClose() { return window == nullptr || glfwWindowShouldClose(window) || RecordLimitReached(); }
 
@@ -109,7 +109,7 @@ struct renderer {
         FrameCapture capture;
         VideoEncoder encoder;
 
-        inline bool Recording() const noexcept { return !recordPath.empty(); }
+        inline bool IsRecording() const noexcept { return !recordPath.empty(); }
         bool RecordLimitReached() const noexcept { return recordMaxFrames != 0 && capture.captured() >= recordMaxFrames; }
         void StartRecording();
 

@@ -1,8 +1,8 @@
 #include "gtest/gtest.h"
 #include <cstdint>
 
-#include "definitions/macros.hpp"
 #include "matrix/matrix.hpp"
+#include "util/util.hpp"
 
 TEST(MatrixConstructors, DefaultConstructor) {
     matrix m;

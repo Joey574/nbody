@@ -6,7 +6,6 @@
 #include <cstdio>
 #include <numeric>
 #include <omp.h>
-#include <vector>
 
 void quadtree::Insert(const data& d) {
     const size_t n = d.Bodies();

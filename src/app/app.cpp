@@ -25,7 +25,7 @@ int app::Run(const cliargs& f) {
         sim.InitGPU(ren.GetLogicalDevice(), ren.GetPhysicalDevice());
     }
 
-    ren.initRendering(sim);
+    ren.InitRendering(sim);
     MainLoop(f);
 
     ren.WaitIdle();

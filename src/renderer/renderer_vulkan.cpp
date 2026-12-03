@@ -35,7 +35,7 @@ void renderer::InitVulkan(const cliargs& cli) {
     volkLoadDevice(*ldevice.Device());
     deviceInitialized = true;
 
-    if (Recording()) swapchain.setExtraUsage(vk::ImageUsageFlagBits::eTransferSrc);
+    if (IsRecording()) swapchain.setExtraUsage(vk::ImageUsageFlagBits::eTransferSrc);
 
     swapchain.init(pdevice, ldevice, surface, window);
     InitDescriptors();
@@ -43,7 +43,7 @@ void renderer::InitVulkan(const cliargs& cli) {
     CommandPool();
 }
 
-void renderer::initRendering(const simulation& sim) {
+void renderer::InitRendering(const simulation& sim) {
     for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
         if (!sim.IsGPU()) {
             frames[i].init(sim.GetData(), ldevice, pdevice);
@@ -62,7 +62,7 @@ void renderer::InitWindow(size_t width, size_t height, bool headless) {
 
     this->glfwInitialized = true;
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    glfwWindowHint(GLFW_RESIZABLE, Recording() ? GLFW_FALSE : GLFW_TRUE);
+    glfwWindowHint(GLFW_RESIZABLE, IsRecording() ? GLFW_FALSE : GLFW_TRUE);
 
     window = glfwCreateWindow(width, height, "nbody", nullptr, nullptr);
     if (!window) {
@@ -585,7 +585,7 @@ std::chrono::nanoseconds renderer::Render(simulation& sim, float dt, float ft, b
         throw std::runtime_error("failed to acquire swap chain image");
     }
 
-    if (Recording() && !encoder.isOpen()) {
+    if (IsRecording() && !encoder.isOpen()) {
         StartRecording();
     }
 

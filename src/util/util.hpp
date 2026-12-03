@@ -26,11 +26,17 @@ namespace util {
         (MEM_ALIGNMENT & (MEM_ALIGNMENT - 1)) == 0,
         "MEM_ALIGNMENT must be a power of two"
     );
+
+    /// @brief returns size rounded up to MEM_ALIGNMENT
+    /// @params size the input value
+    /// @returns size rounded up to MEM_ALIGNMENT
     static inline size_t aligned_size(size_t size) {
         return (size + (MEM_ALIGNMENT - 1)) & ~(MEM_ALIGNMENT - 1);
     }
 
-    // automatically handles aligning bytes to MEM_ALIGNMENT
+    /// @brief Allocates memory aligned to MEM_ALIGNMENT
+    /// @params bytes Number of workable bytes to allocate
+    /// @returns Pointer to aligned memory of at least bytes, or nullptr if failed
     static inline void* mem_aligned_alloc(size_t bytes) {
         if (bytes == 0) return nullptr;
         const size_t n = aligned_size(bytes);
@@ -43,6 +49,9 @@ namespace util {
     }
 
     // automatically handles freeing alligned bytes
+
+    /// @brief Frees aligned memory
+    /// @params ptr Aligned memory region to free
     static inline void mem_aligned_free(void* ptr) {
         #ifdef _WIN32
             _aligned_free(ptr);
@@ -51,6 +60,9 @@ namespace util {
         #endif
     }
 
+    /// @brief Implements fast reverse square root
+    /// @params x input value
+    /// @returns reverse square root of x, accuracy depends on underyling system
     static inline float frsqrt(float x) {
         #if defined(__ARM_NEON) || defined(__ARM_NEON__)
             return vget_lane_f32(vrsqrte_f32(vdup_n_f32(x)), 0);
@@ -61,6 +73,9 @@ namespace util {
         #endif
     }
 
+    /// @brief Runs fast reverse square root with newton step
+    /// @params x input value
+    /// @returns reverse square root of x with newton step, accuracy depends on underyling system
     static inline float inv_sqrt(float x) {
         float inv = util::frsqrt(x);
         return inv * (1.5f - 0.5f * x * inv * inv);
@@ -97,10 +112,19 @@ namespace util {
         return base;
     }
 
-    static inline bool is_near(float a, float b, float epsl = 1e-12f) {
+    /// @brief Checks if float values are near each other
+    /// @params a value to check
+    /// @params b value to check
+    /// @params epsl maximum allowed distance in either direction, defaults to 1e-4f
+    /// @returns true if values are within epsl of eachother, false otherwise
+    static inline bool is_near(float a, float b, float epsl = 1e-4f) {
         return std::abs(a-b) < epsl;
     }
 
+    // https://stackoverflow.com/questions/30539347/2d-morton-code-encode-decode-64bits
+    /// @brief Interleaves bit values such that abcdef becomes 0a0b0c
+    /// @params v Value to interleave
+    /// @returns interleaved bits of v
     static inline uint32_t part1By1(uint32_t v) {
         v &= 0x0000FFFF;
         v = (v | (v << 8)) & 0x00FF00FF;
@@ -110,6 +134,10 @@ namespace util {
         return v;
     }
 
+    // https://stackoverflow.com/questions/1024754/how-to-compute-a-3d-morton-number-interleave-the-bits-of-3-ints
+    /// @brief Interleaves bit values such that abcdef becomes 00a00b
+    /// @params v Value to interleave
+    /// @returns interleaved bits of v
     static inline uint32_t part1By2(uint32_t v) {
         v &= 0x000003FF;
         v = (v | (v << 16)) & 0x030000FF;
@@ -134,6 +162,14 @@ namespace util {
         return part1By1(ix) | (part1By1(iy) << 1);
     }
 
+    /// @brief
+    /// @params x
+    /// @params y
+    /// @params ox Origin X value
+    /// @params oy Origin Y value
+    /// @params scale
+    /// @params data
+    /// @returns
     static inline uint64_t mortonCode2D(float x, float y, float ox, float oy, float scale, uint32_t data) {
         const uint32_t ix = quantize(x, ox, scale, 65535.0f);
         const uint32_t iy = quantize(y, oy, scale, 65535.0f);
@@ -271,6 +307,8 @@ namespace util {
             reg r = _mm512_rsqrt14_ps(d2);
             return r * (_opf - _pf * d2 * r * r);
         }
+
+        // https://stackoverflow.com/questions/26896432/horizontal-add-with-m512-avx512
         static inline float hsum(reg r) {
             __m256 low256  = _mm512_castps512_ps256(r);
             __m256 high256 = _mm512_extractf32x8_ps(r, 1);
@@ -345,6 +383,7 @@ namespace util {
             return r * (_opf - _pf * d2 * r * r);
         }
 
+        // https://stackoverflow.com/questions/49941645/get-sum-of-values-stored-in-m256d-with-sse-avx
         static inline float hsum(reg r) {
             __m128 vlow  = _mm256_castps256_ps128(r);
             __m128 vhigh = _mm256_extractf128_ps(r, 1);
@@ -357,35 +396,6 @@ namespace util {
             __m128 v32   = _mm_add_ss(v64, swiz);
 
             return _mm_cvtss_f32(v32);
-        }
-
-        static inline ireg quantize(reg v, reg origin, reg scale, reg maxCell) {
-            return _mm256_cvtps_epi32(_mm256_min_ps(_mm256_max_ps((v - origin) * scale, _mm256_setzero_ps()), maxCell));
-        }
-
-        static inline ireg part1By1(ireg v) {
-            const __m256i p1 = _mm256_set1_epi32(0x0000FFFF);
-            const __m256i p2 = _mm256_set1_epi32(0x00FF00FF);
-            const __m256i p3 = _mm256_set1_epi32(0x0F0F0F0F);
-            const __m256i p4 = _mm256_set1_epi32(0x33333333);
-            const __m256i p5 = _mm256_set1_epi32(0x55555555);
-
-            v &= p1;
-            v = (v | _mm256_sll_epi32(v, _mm_set1_epi16(8))) & p2;
-            v = (v | _mm256_sll_epi32(v, _mm_set1_epi16(4))) & p3;
-            v = (v | _mm256_sll_epi32(v, _mm_set1_epi16(2))) & p4;
-            v = (v | _mm256_sll_epi32(v, _mm_set1_epi16(1))) & p5;
-            return v;
-        }
-
-        static inline ireg mortonCode2Di(ireg ix, ireg iy) {
-            return part1By1(ix) | (_mm256_sll_epi32(iy, _mm_set1_epi16(1)));
-        }
-
-        static inline ireg mortonCode2D(reg x, reg y, reg ox, reg oy, reg scale) {
-            const __m256i ix = quantize(x, ox, scale, _m2ds);
-            const __m256i iy = quantize(y, oy, scale, _m2ds);
-            return mortonCode2Di(ix, iy);
         }
     #else
         using reg = float;

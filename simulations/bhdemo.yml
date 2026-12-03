@@ -5,7 +5,7 @@ galaxies:
     points: 700000
     seed: 1234
     radius: 5000
-    arms: 6
+    arms: 2
     center_mass: 1e18
     x_pos: -8000
     y_pos: -8000
@@ -16,7 +16,7 @@ galaxies:
     points: 700000
     seed: 5678
     radius: 5000
-    arms: 6
+    arms: 2
     center_mass: 1e18
     x_pos: 8000
     y_pos: 8000

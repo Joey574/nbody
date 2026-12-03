@@ -1,7 +1,6 @@
 #include "cli.hpp"
 #include <stdexcept>
 #include <string>
-#include <unistd.h>
 
 void cliargs::Parse(int argc, char* argv[]) {
     if (argc == 1) PrintUsage();

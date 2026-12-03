@@ -4,5 +4,6 @@ build
 __cmake_systeminformation
 .vscode
 .cache
+.vs/
 *.zip
 samples

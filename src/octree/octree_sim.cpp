@@ -125,7 +125,7 @@ void octree::ComputeAccPointSimd(
         const auto _dx = util::gather(nx, _node) - _px;
         const auto _dy = util::gather(ny, _node) - _py;
         const auto _dz = util::gather(ny, _node) - _pz;
-        const auto _dsq = _dx * _dx + _dy * _dy;
+        const auto _dsq = _dx * _dx + _dy * _dy + _dz * _dz;
 
         const auto _child = util::gather(nc, _node);
         const auto _next = util::gather(nn, _node);

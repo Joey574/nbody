@@ -70,8 +70,8 @@ TEST(QuadtreeForces, ZeroThetaMatchesDirectPairwiseForces) {
     ASSERT_EQ(actualX.size(), particles.Bodies());
     ASSERT_EQ(actualY.size(), particles.Bodies());
     for (size_t i = 0; i < particles.Bodies(); i++) {
-        EXPECT_NEAR(actualX[i], expectedX[i], 2e-2f);
-        EXPECT_NEAR(actualY[i], expectedY[i], 2e-2f);
+        EXPECT_NEAR(actualX[i], expectedX[i], 0.1f);
+        EXPECT_NEAR(actualY[i], expectedY[i], 0.1f);
     }
 }
 

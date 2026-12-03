@@ -13,7 +13,7 @@ struct camera {
         glm::mat4 ProjMatrix(float w, float h) const;
 
     private:
-        glm::vec3 position = { 0.0f, 0.0f, 0.0f };
+        glm::vec2 position = { 0.0f, 0.0f };
         float zoom = 1.0f;
         float targetZoom = 1.0f;
         float speed = 500.0f;

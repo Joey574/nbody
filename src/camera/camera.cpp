@@ -18,7 +18,7 @@ void camera::OnScroll(float yOffset) {
 glm::mat4 camera::ViewMatrix() const {
     glm::mat4 view = glm::mat4(1.0f);
     view = glm::scale(view, glm::vec3(zoom, zoom, 1.0f));
-    view = glm::translate(view, glm::vec3(-position));
+    view = glm::translate(view, glm::vec3(-position, 0.0f));
     return view;
 }
 

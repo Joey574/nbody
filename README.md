@@ -168,7 +168,7 @@ Press `space` to unpause the simulation.
 | `-x` | Set the camera's starting X position |
 | `-y` | Set the camera's starting Y position |
 
-Example scenarios live in `simulations/`. A few to start with:
+Example configurations live in `simulations/`. A few to start with:
 
 ```bash
 # Basic sample
@@ -185,3 +185,35 @@ ctest --test-dir build --output-on-failure
 ```
 
 With multi-config generators (e.g. Visual Studio), add `-C Release`.
+
+## Beyond the Requirements
+
+* The scope of this project far exceeds the required effort
+* The project relies on high performance software, requiring expanding someones knowledge
+* The project makes heavy use of vulkan, which is an incredibly verbose GPU API
+* The quadtree is not a data structure covered in class
+
+Additional context
+### Scope
+
+This project required significant effort to complete, and was actually several years in the making, it crossed many domains, from graphics, to performance, to data structures & cross-platform support. This is the first time I ever made use of github workflows (```.github/workflows/ci.yml```) to ensure a system is buildable across platforms, and it was incredibly interesting to learn about
+
+New features had to be created to allow for videos to be generated, which required ```src/graphics/FrameCapture``` and ```src/graphics/FrameData```
+
+```src/graphics/DirectSum``` along with ```src/shaders/src/direct_sum.slang``` were written to support GPU direct sum. 
+
+```src/quadtree``` was made from scratch to run Barnes Hut
+
+```src/octree``` was made to allow for 3d Barnes Hut (on 3d branch)
+
+```src/galaxy``` was revamped to allow for pretty galaxy initializations
+
+### Performance Engineering
+
+Properly utilizing and tuning OpenMP played a heavy role in the ability to parallelize this project, I learned a lot about how OpenMP does scheduling and the different kinds of arguments I can toy around with
+
+```src/util/util.hpp``` provides most of the low level interface to AVX instructions, this is a build time ifdef, so we ensure the compiler always uses the best intrinsics available to it. It had to be significantly expanded upon during the creation of Barnes Hut to allow much cleaner software in other areas, masking, something I was unfamiliar with in regards to avx, made a major step up to allow for a simd quadtree & octree traversal
+
+### Graphics Programming
+
+Easily some of the most verbose part of this process, anything under ```src/renderer/``` or ```src/graphics``` required a monumental undertaking, although, most of the source was ripped from the official Vulkan tutorials & samples, much of it needed to be modified to accomodate the system, and none of it was copy & pasted, I believe even when directly copying code from another source, typing it out yourself can provide a significant amount of learning.

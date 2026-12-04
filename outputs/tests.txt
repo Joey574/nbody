@@ -1,0 +1,79 @@
+Test project /home/joey/repos/nbody/build
+      Start  1: CliParsing.ParsesBackendAndOutputOptions
+ 1/37 Test  #1: CliParsing.ParsesBackendAndOutputOptions ...........................   Passed    0.00 sec
+      Start  2: CliParsing.DefaultsToGpuDirectSumAndStandardRefreshRate
+ 2/37 Test  #2: CliParsing.DefaultsToGpuDirectSumAndStandardRefreshRate ............   Passed    0.00 sec
+      Start  3: CliParsing.RejectsUnknownArguments
+ 3/37 Test  #3: CliParsing.RejectsUnknownArguments .................................   Passed    0.00 sec
+      Start  4: ConfigLoading.LoadsTimingAndBarnesHutParameters
+ 4/37 Test  #4: ConfigLoading.LoadsTimingAndBarnesHutParameters ....................   Passed    0.00 sec
+      Start  5: ConfigLoading.UsesDefaultTimingAndThetaWhenOmitted
+ 5/37 Test  #5: ConfigLoading.UsesDefaultTimingAndThetaWhenOmitted .................   Passed    0.00 sec
+      Start  6: ConfigInitialization.CombinesAllConfiguredGalaxies
+ 6/37 Test  #6: ConfigInitialization.CombinesAllConfiguredGalaxies .................   Passed    0.01 sec
+      Start  7: ConfigInitialization.RejectsMissingOrEmptyGalaxySequence
+ 7/37 Test  #7: ConfigInitialization.RejectsMissingOrEmptyGalaxySequence ...........   Passed    0.00 sec
+      Start  8: ConfigInitialization.OmitsAccelerationStorageWhenNotRequested
+ 8/37 Test  #8: ConfigInitialization.OmitsAccelerationStorageWhenNotRequested ......   Passed    0.02 sec
+      Start  9: DataConstructors.DefaultConstructor
+ 9/37 Test  #9: DataConstructors.DefaultConstructor ................................   Passed    0.00 sec
+      Start 10: DataConstructors.ParameterizedConstructor
+10/37 Test #10: DataConstructors.ParameterizedConstructor ..........................   Passed    0.00 sec
+      Start 11: DataConstructors.CopyConstructorCopiesParticleArrays
+11/37 Test #11: DataConstructors.CopyConstructorCopiesParticleArrays ...............   Passed    0.00 sec
+      Start 12: DataConstructors.MoveConstructorTransfersParticleArrays
+12/37 Test #12: DataConstructors.MoveConstructorTransfersParticleArrays ............   Passed    0.00 sec
+      Start 13: DataOperations.AppendPreservesExistingAndNewParticles
+13/37 Test #13: DataOperations.AppendPreservesExistingAndNewParticles ..............   Passed    0.00 sec
+      Start 14: DataOperations.SortKeepsParticlePropertiesTogether
+14/37 Test #14: DataOperations.SortKeepsParticlePropertiesTogether .................   Passed    0.00 sec
+      Start 15: DataOperations.ZeroAccelerationClearsEveryThreadRow
+15/37 Test #15: DataOperations.ZeroAccelerationClearsEveryThreadRow ................   Passed    0.00 sec
+      Start 16: DataOperations.ClearReleasesStorageAndCanBeRepeated
+16/37 Test #16: DataOperations.ClearReleasesStorageAndCanBeRepeated ................   Passed    0.00 sec
+      Start 17: MatrixConstructors.DefaultConstructor
+17/37 Test #17: MatrixConstructors.DefaultConstructor ..............................   Passed    0.00 sec
+      Start 18: MatrixConstructors.ParameterizedConstructor
+18/37 Test #18: MatrixConstructors.ParameterizedConstructor ........................   Passed    0.00 sec
+      Start 19: MatrixConstructors.MoveConstructor
+19/37 Test #19: MatrixConstructors.MoveConstructor .................................   Passed    0.00 sec
+      Start 20: MatrixConstructors.CopyConstructor
+20/37 Test #20: MatrixConstructors.CopyConstructor .................................   Passed    0.00 sec
+      Start 21: MatrixOperations.RowsAreAlignedAndIndependent
+21/37 Test #21: MatrixOperations.RowsAreAlignedAndIndependent ......................   Passed    0.00 sec
+      Start 22: MatrixOperations.ZeroClearsAllLogicalElements
+22/37 Test #22: MatrixOperations.ZeroClearsAllLogicalElements ......................   Passed    0.00 sec
+      Start 23: MatrixOperations.CopyAssignmentCreatesIndependentStorage
+23/37 Test #23: MatrixOperations.CopyAssignmentCreatesIndependentStorage ...........   Passed    0.00 sec
+      Start 24: MatrixOperations.MoveAssignmentTransfersStorage
+24/37 Test #24: MatrixOperations.MoveAssignmentTransfersStorage ....................   Passed    0.00 sec
+      Start 25: QuadtreeConstruction.ThetaIsStoredAsSquaredValue
+25/37 Test #25: QuadtreeConstruction.ThetaIsStoredAsSquaredValue ...................   Passed    0.00 sec
+      Start 26: QuadtreeForces.ZeroThetaMatchesDirectPairwiseForces
+26/37 Test #26: QuadtreeForces.ZeroThetaMatchesDirectPairwiseForces ................   Passed    0.01 sec
+      Start 27: QuadtreeForces.SingleBodyHasZeroAcceleration
+27/37 Test #27: QuadtreeForces.SingleBodyHasZeroAcceleration .......................   Passed    0.01 sec
+      Start 28: SimulationBackends.SelectsCpuDirectSumBackend
+28/37 Test #28: SimulationBackends.SelectsCpuDirectSumBackend ......................   Passed    0.01 sec
+      Start 29: SimulationBackends.SelectsCpuBarnesHutBackend
+29/37 Test #29: SimulationBackends.SelectsCpuBarnesHutBackend ......................   Passed    0.01 sec
+      Start 30: SimulationUpdates.CpuDirectSumComputesFinitePairwiseAcceleration
+30/37 Test #30: SimulationUpdates.CpuDirectSumComputesFinitePairwiseAcceleration ...   Passed    0.01 sec
+      Start 31: SimulationUpdates.CpuBarnesHutComputesFinitePairwiseAcceleration
+31/37 Test #31: SimulationUpdates.CpuBarnesHutComputesFinitePairwiseAcceleration ...   Passed    0.02 sec
+      Start 32: SimulationUpdates.ZeroThetaBarnesHutMatchesDirectSum
+32/37 Test #32: SimulationUpdates.ZeroThetaBarnesHutMatchesDirectSum ...............   Passed    0.01 sec
+      Start 33: UtilParsing.AlignedSizeRoundsUpToMemoryAlignment
+33/37 Test #33: UtilParsing.AlignedSizeRoundsUpToMemoryAlignment ...................   Passed    0.00 sec
+      Start 34: UtilParsing.ParseStringSupportsDecimalSizeSuffixes
+34/37 Test #34: UtilParsing.ParseStringSupportsDecimalSizeSuffixes .................   Passed    0.00 sec
+      Start 35: UtilParsing.ParseStringRejectsNonNumericInput
+35/37 Test #35: UtilParsing.ParseStringRejectsNonNumericInput ......................   Passed    0.00 sec
+      Start 36: UtilForces.ApplyForceToOneUsesOtherMass
+36/37 Test #36: UtilForces.ApplyForceToOneUsesOtherMass ............................   Passed    0.00 sec
+      Start 37: UtilForces.ApplyForceToTwoConservesMassWeightedAcceleration
+37/37 Test #37: UtilForces.ApplyForceToTwoConservesMassWeightedAcceleration ........   Passed    0.00 sec
+
+100% tests passed out of 37
+
+Total Test time (real) =   0.21 sec

@@ -41,14 +41,13 @@ void computeMain(
 
     float2 pos = float2(0.0, 0.0);
     float2 vel = float2(0.0, 0.0);
+    float2 acc = float2(0.0, 0.0);
 
     if (active) {
         ParticleState p = inputState[i];
         pos = float2(p.x, p.y);
         vel = float2(p.vx, p.vy);
     }
-
-    float2 acc = float2(0.0, 0.0);
 
     for (uint base = 0; base < params.samples; base += BLOCK_SIZE) {
         const uint j = base+tid;
@@ -68,8 +67,8 @@ void computeMain(
             const uint tileCount = min(BLOCK_SIZE, params.samples - base);
 
             for (uint k = 0; k < tileCount; k++) {
-                const float mask = other == i ? 0.0f : 1.0f;
                 const uint other = base + k;
+                const float mask = other != i ? 1.0f : 0.0f;
 
                 const float2 delta = sharedPositions[k] - pos;
                 const float dsq = epsl + dot(delta, delta);
@@ -85,10 +84,6 @@ void computeMain(
         GroupMemoryBarrierWithGroupSync();
     }
 
-    if (!active) {
-        return;
-    }
-
     vel += acc * params.dt;
     pos += vel * params.dt;
 
@@ -97,5 +92,7 @@ void computeMain(
     r.y = pos.y;
     r.vx = vel.x;
     r.vy = vel.y;
+
+    if (!active) return;
     outputState[i] = r;
 }

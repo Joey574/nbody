@@ -7,7 +7,7 @@
 #include <numeric>
 #include <omp.h>
 
-void quadtree::Insert(const data& d) {
+void quadtree::Insert(algo t, const data& d) {
     const size_t n = d.Bodies();
     if (!n) return;
 

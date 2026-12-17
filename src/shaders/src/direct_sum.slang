@@ -68,10 +68,8 @@ void computeMain(
             const uint tileCount = min(BLOCK_SIZE, params.samples - base);
 
             for (uint k = 0; k < tileCount; k++) {
+                const float mask = other == i ? 0.0f : 1.0f;
                 const uint other = base + k;
-                if (other == i) {
-                    continue;
-                }
 
                 const float2 delta = sharedPositions[k] - pos;
                 const float dsq = epsl + dot(delta, delta);
@@ -79,7 +77,7 @@ void computeMain(
                 const float inv = rsqrt(dsq);
                 const float inv3 = inv*inv*inv;
 
-                acc += delta * sharedMasses[k] * inv3;
+                acc += delta * sharedMasses[k] * inv3 * mask;
             }
         }
 

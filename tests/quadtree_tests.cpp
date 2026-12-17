@@ -61,8 +61,8 @@ TEST(QuadtreeForces, ZeroThetaMatchesDirectPairwiseForces) {
     const auto expectedY = DirectAcceleration(particles, false);
 
     quadtree tree(0.0f);
-    tree.Insert(particles);
-    tree.Acc(particles);
+    tree.Insert(quadtree::algo::BH, particles);
+    tree.Acc(quadtree::algo::BH, particles);
 
     const auto actualX = SumAccelerationRows(particles.AccX());
     const auto actualY = SumAccelerationRows(particles.AccY());
@@ -82,8 +82,8 @@ TEST(QuadtreeForces, SingleBodyHasZeroAcceleration) {
     particles.Mass()[0] = 10.0f;
 
     quadtree tree(0.5f);
-    tree.Insert(particles);
-    tree.Acc(particles);
+    tree.Insert(quadtree::algo::BH, particles);
+    tree.Acc(quadtree::algo::BH, particles);
 
     const auto actualX = SumAccelerationRows(particles.AccX());
     const auto actualY = SumAccelerationRows(particles.AccY());

@@ -11,6 +11,10 @@
 
 struct quadtree {
     public:
+        enum class algo {
+            BH, FMM
+        };
+
         // default constructor
         quadtree() noexcept = default;
 
@@ -38,33 +42,8 @@ struct quadtree {
         // parameterized constructor
         quadtree(float theta) : thetasq_(theta*theta) {}
 
-        template <typename Func>
-        requires std::invocable<Func, size_t, size_t, const nodes&>
-        void TraverseSeq(Func&& visit) const {
-            const size_t n = nodes_.Size();
-            for (size_t i = 0; i < n; i++) {
-                visit(i, nodes_);
-            }
-        }
-
-        template <typename Func>
-        requires std::invocable<Func, size_t, size_t, const nodes&>
-        void TraversePar(Func&& visit) const {
-            const size_t n = nodes_.Size();
-
-            #pragma omp parallel
-            {
-                const int tid = omp_get_thread_num();
-
-                #pragma omp for schedule(guided, 16)
-                for (size_t i = 0; i < n; i++) {
-                    visit(i, tid, nodes_);
-                }
-            }
-        }
-
-        void Insert(const data& d);
-        void Acc(data& d) const;
+        void Insert(algo t, const data& d);
+        void Acc(algo t, data& d) const;
 
         float Theta() const noexcept { return std::sqrt(thetasq_); }
 
@@ -83,14 +62,14 @@ struct quadtree {
         size_t Subdivide(size_t node);
         void Propogate();
 
-        void ComputeAccPointSimd(
+        void ComputeAccPointSimdBh(
             const float* __restrict px,
             const float* __restrict py,
             float* __restrict ax,
             float* __restrict ay
         ) const;
 
-        void ComputeAccPoint(
+        void ComputeAccPointBh(
             float px,
             float py,
             float& __restrict ax,

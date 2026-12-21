@@ -4,8 +4,8 @@
 std::chrono::nanoseconds simulation::UpdateCPUBH(const float ft) noexcept {
     auto start = std::chrono::high_resolution_clock::now();
 
-    tree_.Insert(quadtree::algo::BH, data_);
-    tree_.Acc(quadtree::algo::BH, data_);
+    tree_.Insert(data_);
+    tree_.Acc(data_);
     SumAcc();
     MovePoints(ft);
 

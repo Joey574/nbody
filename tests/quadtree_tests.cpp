@@ -40,7 +40,7 @@ namespace {
 }
 
 TEST(QuadtreeConstruction, ThetaIsStoredAsSquaredValue) {
-    quadtree tree(0.5f);
+    quadtree tree(0.5f, quadtree::Type::BH);
     EXPECT_FLOAT_EQ(tree.Theta(), 0.5f);
 }
 
@@ -60,9 +60,9 @@ TEST(QuadtreeForces, ZeroThetaMatchesDirectPairwiseForces) {
     const auto expectedX = DirectAcceleration(particles, true);
     const auto expectedY = DirectAcceleration(particles, false);
 
-    quadtree tree(0.0f);
-    tree.Insert(quadtree::algo::BH, particles);
-    tree.Acc(quadtree::algo::BH, particles);
+    quadtree tree(0.0f, quadtree::Type::BH);
+    tree.Insert(particles);
+    tree.Acc(particles);
 
     const auto actualX = SumAccelerationRows(particles.AccX());
     const auto actualY = SumAccelerationRows(particles.AccY());
@@ -81,9 +81,9 @@ TEST(QuadtreeForces, SingleBodyHasZeroAcceleration) {
     particles.PosY()[0] = -3.0f;
     particles.Mass()[0] = 10.0f;
 
-    quadtree tree(0.5f);
-    tree.Insert(quadtree::algo::BH, particles);
-    tree.Acc(quadtree::algo::BH, particles);
+    quadtree tree(0.5f, quadtree::Type::BH);
+    tree.Insert(particles);
+    tree.Acc(particles);
 
     const auto actualX = SumAccelerationRows(particles.AccX());
     const auto actualY = SumAccelerationRows(particles.AccY());

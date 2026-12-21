@@ -11,7 +11,7 @@
 
 struct quadtree {
     public:
-        enum class algo {
+        enum class Type {
             BH, FMM
         };
 
@@ -26,7 +26,8 @@ struct quadtree {
         quadtree(quadtree&& other) noexcept :
             quads_(std::move(other.quads_)),
             nodes_(std::move(other.nodes_)),
-            thetasq_(std::exchange(other.thetasq_, 0.0f))
+            thetasq_(std::exchange(other.thetasq_, 0.0f)),
+            type_(std::exchange(other.type_, Type::BH))
         {}
 
         // move operator
@@ -35,21 +36,23 @@ struct quadtree {
             quads_ = std::move(other.quads_);
             nodes_ = std::move(other.nodes_);
             thetasq_ = std::exchange(other.thetasq_, 0);
+            type_ = std::exchange(other.type_, Type::BH);
 
             return *this;
         }
 
         // parameterized constructor
-        quadtree(float theta) : thetasq_(theta*theta) {}
+        quadtree(float theta, Type type) : thetasq_(theta*theta), type_(type) {}
 
-        void Insert(algo t, const data& d);
-        void Acc(algo t, data& d) const;
+        void Insert(const data& d);
+        void Acc(data& d) const;
 
         float Theta() const noexcept { return std::sqrt(thetasq_); }
 
     private:
         static constexpr size_t ROOT = 0;
 
+        Type type_ = Type::BH;
         float thetasq_ = 1.0f;
 
         quads quads_ = {};
@@ -57,10 +60,13 @@ struct quadtree {
         std::vector<size_t> parents_;
         std::vector<uint64_t> keys_;
 
-        void InsertPoints(float x, float y, float m);
+        void InsertBh(const data& d);
+        void AccBh(data& d) const;
 
-        size_t Subdivide(size_t node);
-        void Propogate();
+        void InsertPointsBh(float x, float y, float m);
+
+        size_t SubdivideBh(size_t node);
+        void PropogateBh();
 
         void ComputeAccPointSimdBh(
             const float* __restrict px,

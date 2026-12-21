@@ -13,6 +13,7 @@ struct cliargs {
         size_t refresh = 100;
         bool cpu = false;
         bool bh = false;
+        bool fmm = false;
         bool quiet = false;
 
         bool headless = false;

@@ -17,7 +17,7 @@ TEST(SimulationBackends, SelectsCpuDirectSumBackend) {
 
     simulation sim(args);
 
-    EXPECT_EQ(sim.GetBackend(), simulation::backend::CPU);
+    EXPECT_EQ(sim.Backend(), simulation::backend::CPU);
     EXPECT_FALSE(sim.IsGPU());
     EXPECT_EQ(sim.Points(), 2);
 }
@@ -32,7 +32,7 @@ TEST(SimulationBackends, SelectsCpuBarnesHutBackend) {
 
     simulation sim(args);
 
-    EXPECT_EQ(sim.GetBackend(), simulation::backend::CPU_BH);
+    EXPECT_EQ(sim.Backend(), simulation::backend::CPU_BH);
     EXPECT_FALSE(sim.IsGPU());
     EXPECT_EQ(sim.Points(), 2);
 }

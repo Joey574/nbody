@@ -14,6 +14,7 @@ void simulation::SumAcc() noexcept {
     for (size_t c = 0; c < ax.Cols(); c++) {
         float sx = ax_top[c], sy = ay_top[c];
 
+        #pragma omp simd reduction(+:sx, sy)
         for (size_t r = 1; r < ax.Rows(); r++) {
             sx += ax(r, c);
             sy += ay(r, c);

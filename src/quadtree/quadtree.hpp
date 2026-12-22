@@ -60,13 +60,14 @@ struct quadtree {
         std::vector<size_t> parents_;
         std::vector<uint64_t> keys_;
 
-        void InsertBh(const data& d);
+        void InsertPoint(float x, float y, float m);
+        size_t Subdivide(size_t node);
+
         void AccBh(data& d) const;
+        void AccFmm(data& d) const;
 
-        void InsertPointsBh(float x, float y, float m);
-
-        size_t SubdivideBh(size_t node);
         void PropogateBh();
+        void PropogateFmm();
 
         void ComputeAccPointSimdBh(
             const float* __restrict px,

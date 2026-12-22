@@ -1,4 +1,3 @@
-#include "quadtree/quadtree.hpp"
 #include "simulation.hpp"
 
 std::chrono::nanoseconds simulation::UpdateCPUBH(const float ft) noexcept {

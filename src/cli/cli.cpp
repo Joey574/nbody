@@ -56,6 +56,7 @@ void cliargs::PrintUsage() const {
         "\n\t-f, --file: config file for simulation"
         "\n\t--cpu: use cpu computation"
         "\n\t--bh: use barnes-hut algorithm"
+        "\n\t--fmm: use fast multipole method"
         "\n\t-q, --quiet: quiet perf output"
         "\n\t--refresh: set refresh rate of perf output"
         "\n\t--pause: start the simulation paused"

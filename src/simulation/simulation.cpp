@@ -1,4 +1,4 @@
-#include "simulation/simulation.hpp"
+#include "simulation.hpp"
 #include <chrono>
 
 void simulation::SumAcc() noexcept {
@@ -12,7 +12,8 @@ void simulation::SumAcc() noexcept {
     // sum acceleration into top row
     #pragma omp parallel for simd schedule(static)
     for (size_t c = 0; c < ax.Cols(); c++) {
-        float sx = ax_top[c], sy = ay_top[c];
+        float sx = ax_top[c];
+        float sy = ay_top[c];
 
         #pragma omp simd reduction(+:sx, sy)
         for (size_t r = 1; r < ax.Rows(); r++) {

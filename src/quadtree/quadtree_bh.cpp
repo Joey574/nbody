@@ -82,7 +82,7 @@ void quadtree::ComputeAccPointBh(
 
             const float soft_dsq = dsq + util::epsl;
 
-            const float inv = util::inv_sqrt(soft_dsq);
+            const float inv = util::frsqrtn(soft_dsq);
             const float inv3 = inv * inv * inv;
 
             ax += dx * inv3 * m;
@@ -140,7 +140,7 @@ void quadtree::ComputeAccPointSimdBh(
         const auto _accept = util::mand(_active, util::mor(_leaf, _far));
 
         const auto _m = util::gather(nm, _node);
-        const auto _inv = util::rsqrt(_dsq + util::_epsl);
+        const auto _inv = util::rsqrtn(_dsq + util::_epsl);
         const auto _inv3m = _inv * _inv * _inv * _m;
 
         _ax = util::madd(_ax, _accept, _dx * _inv3m);

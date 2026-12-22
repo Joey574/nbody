@@ -8,6 +8,15 @@ This is a rewrite of an older project of mine, hopefully a whole lot better this
 
 Heavily inspired by [this video](https://www.youtube.com/watch?v=nZHjD3cI-EU]), its a great watch and provided code inspiration
 
+## Todo
+* src/simulation/ should hold all the different iteration methods, with a top level wrapper that has a std::variant depending on the method selected
+* we should support an inner kernel modifier to allow different forces between particles to be computed
+* galaxy should be renamed to better match goal, "particle field" perhaps?
+* we should support user defined points, where every value of a point is set by yml
+* gpu barnes hut
+* cpu fast multipole method
+* gpu fast multipole method
+
 ## Quick start
 
 ```bash

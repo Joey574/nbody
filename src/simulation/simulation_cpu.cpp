@@ -7,7 +7,6 @@ compiler for vectorization
 */
 
 #include "simulation/simulation.hpp"
-#include "util/util.hpp"
 
 std::chrono::nanoseconds simulation::UpdateCPU(const float ft) noexcept {
     auto start = std::chrono::high_resolution_clock::now();
@@ -35,8 +34,8 @@ void simulation::ComputeAcc() noexcept {
     #pragma omp parallel
     {
         int tid = omp_get_thread_num();
-        float* __restrict ax_row = ax.Row(tid);
-        float* __restrict ay_row = ay.Row(tid);
+        float* __restrict axr = ax.Row(tid);
+        float* __restrict ayr = ay.Row(tid);
 
         #pragma omp for schedule(static)
         for (size_t i = 0; i < n; i++) {
@@ -48,8 +47,8 @@ void simulation::ComputeAcc() noexcept {
             const auto _p1y = util::set1(p1y);
             const auto _p1m = util::set1(p1m);
 
-            auto _a1x_sum = util::zero();
-            auto _a1y_sum = util::zero();
+            auto _a1x = util::zero();
+            auto _a1y = util::zero();
 
             size_t j = i+1;
             const bool j_aligned = j % util::width == 0;
@@ -59,47 +58,29 @@ void simulation::ComputeAcc() noexcept {
                 const auto _p2y = j_aligned ? util::load(&py[j]) : util::loadu(&py[j]);
                 const auto _p2m = j_aligned ? util::load(&ma[j]) : util::loadu(&ma[j]);
 
-                // compute distance squared
-                const auto _dx = _p2x - _p1x;
-                const auto _dy = _p2y - _p1y;
-                const auto _dsq = util::_epsl + (_dx*_dx) + (_dy*_dy);
-
-                // fast inv sqrt with newton step
-                const auto _inv = util::rsqrt(_dsq);
-                const auto _inv3 = _inv * _inv * _inv;
-
-                // compute intermediate values
-                const auto _ivx = _dx * _inv3;
-                const auto _ivy = _dy * _inv3;
-
-                // compute and store accelerations
-                // only 1 in util::width iterations are aligned
-                if (j_aligned) [[unlikely]] {
-                    util::store(&ax_row[j], util::load(&ax_row[j]) - (_ivx * _p1m));
-                    util::store(&ay_row[j], util::load(&ay_row[j]) - (_ivy * _p1m));
-                } else {
-                    util::storeu(&ax_row[j], util::loadu(&ax_row[j]) - (_ivx * _p1m));
-                    util::storeu(&ay_row[j], util::loadu(&ay_row[j]) - (_ivy * _p1m));
-                }
-                _a1x_sum += _ivx * _p2m;
-                _a1y_sum += _ivy * _p2m;
-            }
-
-            float a1x_final = util::hsum(_a1x_sum);
-            float a1y_final = util::hsum(_a1y_sum);
-
-            // remainder handling
-            for(; j < n; j++) {
-                util::apply_force_to_two(
-                    p1x, p1y, p1m,
-                    px[j], py[j], ma[j],
-                    &a1x_final, &a1y_final,
-                    &ax_row[j], &ay_row[j]
+                util::apply_vector_force_to_two_g(
+                    _p1x, _p1y, _p1m,
+                    _p2x, _p2y, _p2m,
+                    _a1x, _a1y,
+                    &axr[j], &ayr[j]
                 );
             }
 
-            ax_row[i] += a1x_final;
-            ay_row[i] += a1y_final;
+            float a1x = util::hsum(_a1x);
+            float a1y = util::hsum(_a1y);
+
+            // remainder handling
+            for(; j < n; j++) {
+                util::apply_force_to_two_g(
+                    p1x, p1y, p1m,
+                    px[j], py[j], ma[j],
+                    a1x, a1y,
+                    axr[j], ayr[j]
+                );
+            }
+
+            axr[i] += a1x;
+            ayr[i] += a1y;
         }
     }
 }

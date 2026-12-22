@@ -1,6 +1,6 @@
 #pragma once
-#include "../matrix/matrix.hpp"
-#include "../util/util.hpp"
+#include "matrix/matrix.hpp"
+#include "util/util.hpp"
 
 #include <cstdlib>
 #include <string.h>

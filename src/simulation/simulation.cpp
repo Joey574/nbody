@@ -1,28 +1,44 @@
 #include "simulation.hpp"
+#include "util/vector.hpp"
 #include <chrono>
 
 void simulation::SumAcc() noexcept {
     // aliasing
     matrix& ax = data_.AccX();
     matrix& ay = data_.AccY();
-    float* __restrict ax_top = ax.Row(0);
-    float* __restrict ay_top = ay.Row(0);
 
-    // TODO : hand roll the simd implementation
-    // sum acceleration into top row
-    #pragma omp parallel for simd schedule(static)
-    for (size_t c = 0; c < ax.Cols(); c++) {
-        float sx = ax_top[c];
-        float sy = ay_top[c];
+    const size_t rows = ax.Rows();
+    const size_t cols = ax.Cols();
+    const size_t last = cols - (cols % util::width);
 
-        #pragma omp simd reduction(+:sx, sy)
-        for (size_t r = 1; r < ax.Rows(); r++) {
+    float* __restrict axt = ax.Row(0);
+    float* __restrict ayt = ay.Row(0);
+
+    #pragma omp parallel for schedule(static)
+    for (size_t c = 0; c < last; c += util::width) {
+        auto _sx = util::load(&axt[c]);
+        auto _sy = util::load(&ayt[c]);
+
+        for (size_t r = 1; r < rows; r++) {
+            _sx += util::load(ax.Row(r) + c);
+            _sy += util::load(ay.Row(r) + c);
+        }
+
+        util::store(&axt[c], _sx);
+        util::store(&ayt[c], _sy);
+    }
+
+    for (size_t c = last; c < cols; c++) {
+        float sx = axt[c];
+        float sy = ayt[c];
+
+        for (size_t r = 1; r < rows; r++) {
             sx += ax(r, c);
             sy += ay(r, c);
         }
 
-        ax_top[c] = sx;
-        ay_top[c] = sy;
+        axt[c] = sx;
+        ayt[c] = sy;
     }
 }
 
@@ -37,30 +53,25 @@ void simulation::MovePoints(const float ft) noexcept {
     const float* ay = data_.AccY().Row(0);
 
     const auto _ft = util::set1(ft);
-    const size_t nv = n - (n % util::width);
+    const size_t last = n - (n % util::width);
 
     #pragma omp parallel for schedule(static)
-    for (size_t i = 0; i < nv; i += util::width) {
+    for (size_t i = 0; i < last; i += util::width) {
         const auto _ax = util::load(&ax[i]);
         const auto _ay = util::load(&ay[i]);
         auto _vx = util::load(vx+i);
         auto _vy = util::load(vy+i);
-        auto _px = util::load(px+i);
-        auto _py = util::load(py+i);
 
         _vx += _ax * _ft;
         _vy += _ay * _ft;
-        _px += _vx * _ft;
-        _py += _vy * _ft;
 
         util::store(vx+i, _vx);
         util::store(vy+i, _vy);
-        util::store(px+i, _px);
-        util::store(py+i, _py);
+        util::store(px+i, util::load(px+i) + _vx * _ft);
+        util::store(py+i, util::load(py+i) + _vy * _ft);
     }
 
-    size_t r = n - (n%util::width);
-    for (size_t i = r; i < n; i++) {
+    for (size_t i = last; i < n; i++) {
         vx[i] += ax[i] * ft;
         vy[i] += ay[i] * ft;
 

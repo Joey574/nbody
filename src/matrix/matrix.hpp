@@ -1,4 +1,4 @@
-#pragma onces
+#pragma once
 #include "util/util.hpp"
 
 #include <cstddef>

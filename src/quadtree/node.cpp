@@ -51,7 +51,6 @@ void nodes::Reserve(size_t n) {
     float* __restrict ms = (float*)util::mem_aligned_alloc(floatBytes);
     size_t* __restrict ns = (size_t*)util::mem_aligned_alloc(sizeBytes);
     size_t* __restrict cs = (size_t*)util::mem_aligned_alloc(sizeBytes);
-    size_t* __restrict ps = (size_t*)util::mem_aligned_alloc(sizeBytes);
 
     if (size_) {
         std::memcpy(xs, node_x_, floatUsed);

@@ -51,12 +51,12 @@ void simulation::ComputeAcc() noexcept {
             auto _a1y = util::zero();
 
             size_t j = i+1;
-            const bool j_aligned = j % util::width == 0;
+            const bool aligned = j % util::width == 0;
 
             for (; j+util::last < n; j += util::width) {
-                const auto _p2x = j_aligned ? util::load(&px[j]) : util::loadu(&px[j]);
-                const auto _p2y = j_aligned ? util::load(&py[j]) : util::loadu(&py[j]);
-                const auto _p2m = j_aligned ? util::load(&ma[j]) : util::loadu(&ma[j]);
+                const auto _p2x = aligned ? util::load(px+j) : util::loadu(px+j);
+                const auto _p2y = aligned ? util::load(py+j) : util::loadu(py+j);
+                const auto _p2m = aligned ? util::load(ma+j) : util::loadu(ma+j);
 
                 util::apply_vector_force_to_two_g(
                     _p1x, _p1y, _p1m,

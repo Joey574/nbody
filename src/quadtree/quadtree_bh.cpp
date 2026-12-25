@@ -72,21 +72,22 @@ void quadtree::ComputeAccPointBh(
 
     const float* __restrict qs = quads_.S();
 
+    float lax = 0.0f;
+    float lay = 0.0f;
+
     while(1) {
         const float dx = nx[node] - px;
         const float dy = ny[node] - py;
-        const float dsq = dx*dx + dy*dy;
+        const float dsq = dx*dx + dy*dy + util::epsl;
 
         if (nodes_.IsLeaf(node) || qs[node]*qs[node] < dsq * thetasq_) {
             const float m = nm[node];
 
-            const float soft_dsq = dsq + util::epsl;
+            const float inv = util::frsqrtn(dsq);
+            const float inv3m = inv * inv * inv * m;
 
-            const float inv = util::frsqrtn(soft_dsq);
-            const float inv3 = inv * inv * inv;
-
-            ax += dx * inv3 * m;
-            ay += dy * inv3 * m;
+            lax += dx * inv3m;
+            lay += dy * inv3m;
 
             const size_t next = nn[node];
             if (next == 0) {
@@ -98,6 +99,9 @@ void quadtree::ComputeAccPointBh(
             node = nc[node];
         }
     }
+
+    ax = lax;
+    ay = lay;
 }
 
 void quadtree::ComputeAccPointSimdBh(
@@ -128,7 +132,7 @@ void quadtree::ComputeAccPointSimdBh(
     while(1) {
         const auto _dx = util::gather(nx, _node) - _px;
         const auto _dy = util::gather(ny, _node) - _py;
-        const auto _dsq = _dx*_dx + _dy*_dy;
+        const auto _dsq = _dx*_dx + _dy*_dy + util::_epsl;
 
         const auto _child = util::gather(nc, _node);
         const auto _next = util::gather(nn, _node);
@@ -140,7 +144,7 @@ void quadtree::ComputeAccPointSimdBh(
         const auto _accept = util::mand(_active, util::mor(_leaf, _far));
 
         const auto _m = util::gather(nm, _node);
-        const auto _inv = util::rsqrtn(_dsq + util::_epsl);
+        const auto _inv = util::rsqrtn(_dsq);
         const auto _inv3m = _inv * _inv * _inv * _m;
 
         _ax = util::madd(_ax, _accept, _dx * _inv3m);

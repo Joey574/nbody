@@ -1,18 +1,38 @@
 #include "camera.hpp"
+#include <GLFW/glfw3.h>
 
 void camera::Update(GLFWwindow* window, float dt) {
     const float zoomBlend = 1.0f - std::exp(-12.0f * dt);
     zoom = std::exp(std::log(zoom) + (std::log(targetZoom) - std::log(zoom)) * zoomBlend);
 
     float step = speed * dt / zoom;
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) position.y += step;
-    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) position.y -= step;
-    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) position.x -= step;
-    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) position.x += step;
+    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS) position.y += step;
+    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS) position.y -= step;
+    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS) position.x -= step;
+    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS) position.x += step;
 }
 
-void camera::OnScroll(float yOffset) {
-    targetZoom = glm::clamp(targetZoom * std::exp(yOffset * zoomSpeed), 1e-9f, 100.0f);
+void camera::OnScroll(double x, double y) {
+    targetZoom = glm::clamp(targetZoom * std::exp(y * zoomSpeed), 1e-9, 100.0);
+}
+
+void camera::OnMouseDelta(GLFWwindow* w, double xpos, double ypos) {
+    if (!mousePressed) return;
+
+    position.x -= (xpos - xStart) / zoom;
+    position.y += (ypos - yStart) / zoom;
+    glfwGetCursorPos(w, &xStart, &yStart);
+}
+
+void camera::OnMousePressRelease(GLFWwindow* w, int button, int action, int mods) {
+    if (button == GLFW_MOUSE_BUTTON_LEFT) {
+        if (action == GLFW_PRESS) {
+            mousePressed = true;
+            glfwGetCursorPos(w, &xStart, &yStart);
+        } else if (action == GLFW_RELEASE) {
+            mousePressed = false;
+        }
+    }
 }
 
 glm::mat4 camera::ViewMatrix() const {

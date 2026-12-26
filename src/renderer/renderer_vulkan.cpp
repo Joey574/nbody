@@ -76,8 +76,19 @@ void renderer::InitWindow(size_t width, size_t height, bool headless) {
 
     glfwSetScrollCallback(window, [](GLFWwindow* w, double x, double y){
        auto r = static_cast<renderer*>(glfwGetWindowUserPointer(w));
-       r->cam.OnScroll(y);
+       r->cam.OnScroll(x, y);
     });
+
+    glfwSetMouseButtonCallback(window, [](GLFWwindow* w, int button, int action, int mods) {
+        auto r = static_cast<renderer*>(glfwGetWindowUserPointer(w));
+        r->cam.OnMousePressRelease(w, button, action, mods);
+    });
+
+    glfwSetCursorPosCallback(window, [](GLFWwindow* w, double xpos, double ypos) {
+        auto r = static_cast<renderer*>(glfwGetWindowUserPointer(w));
+        r->cam.OnMouseDelta(w, xpos, ypos);
+    });
+
 
     glfwSetKeyCallback(window, [](GLFWwindow* w, int key, int scancode, int action, int mods){
         auto r = static_cast<renderer*>(glfwGetWindowUserPointer(w));

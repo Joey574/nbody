@@ -1,4 +1,4 @@
-#include "camera.hpp"
+#include "controller.hpp"
 #include <GLFW/glfw3.h>
 
 void controller::Update(GLFWwindow* window, float dt) {

@@ -4,18 +4,28 @@
 #include <functional>
 #include <map>
 
-struct controller {
+struct Controller {
     public:
         using KeyCallback = std::function<void(GLFWwindow*, int, int, int)>;
 
-        controller() = default;
-        controller(float x, float y, float zoom) : position({x, y}), zoom(zoom), targetZoom(zoom) {}
+        static Controller& instance() {
+            static Controller obj;
+            return obj;
+        }
+
+        Controller(const Controller&) = delete;
+        Controller& operator=(const Controller&) = delete;
+
+        void SetPosition(float x, float y) { position = { x, y }; }
+        void SetZoom(float zoom) { this->zoom = zoom; targetZoom = zoom; }
 
         void Update(GLFWwindow* window, double dt);
 
         void OnScroll(double x, double y);
-        void OnMousePressRelease(GLFWwindow* w, int button, int action, int mods);
         void OnMouseDelta(GLFWwindow* w, double xpos, double ypos);
+        void OnMousePressRelease(GLFWwindow* w, int button, int action, int mods);
+
+        void OnBackspace(GLFWwindow* w, int button, int action, int mods);
 
         glm::mat4 ViewMatrix() const;
         glm::mat4 ProjMatrix(float w, float h) const;
@@ -24,6 +34,8 @@ struct controller {
         void Handler(GLFWwindow* w, int key, int scancode, int action, int mods);
 
     private:
+        Controller() = default;
+
         std::map<int, KeyCallback> registry;
 
         glm::vec2 position = { 0.0f, 0.0f };

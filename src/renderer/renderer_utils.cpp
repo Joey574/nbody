@@ -34,7 +34,7 @@ std::vector<const char*> renderer::GetRequiredInstanceExtensions() {
 }
 
 void renderer::FramebufferResizeCallback(GLFWwindow* window, int width, int height) {
-    auto r    = reinterpret_cast<renderer*>(glfwGetWindowUserPointer(window));
+    auto r = static_cast<renderer*>(glfwGetWindowUserPointer(window));
     r->framebufferResized = true;
 }
 

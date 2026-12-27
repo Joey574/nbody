@@ -1,4 +1,5 @@
 #include "app.hpp"
+#include "controller/controller.hpp"
 
 #include <GLFW/glfw3.h>
 #include <chrono>
@@ -18,8 +19,8 @@ int app::Run(const cliargs& f) {
     }
 
     ren.InitVulkan(f);
-    ren.RegisterKey(GLFW_KEY_PAUSE, std::function(PauseCallback));
-    ren.RegisterKey(GLFW_KEY_SPACE, std::function(PauseCallback));
+    Controller::instance().Register(GLFW_KEY_PAUSE, std::function(PauseCallback));
+    Controller::instance().Register(GLFW_KEY_SPACE, std::function(PauseCallback));
 
     sim.InitGPU(ren.GetLogicalDevice(), ren.GetPhysicalDevice());
 

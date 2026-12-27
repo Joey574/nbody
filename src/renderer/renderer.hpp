@@ -11,7 +11,6 @@
 #include "graphics/FrameCapture/FrameCapture.hpp"
 #include "graphics/VideoEncoder/VideoEncoder.hpp"
 
-#include "controller/controller.hpp"
 #include "simulation/simulation.hpp"
 
 #include <chrono>
@@ -46,10 +45,6 @@ struct renderer {
             recordMaxFrames = maxFrames;
         }
 
-        inline void RegisterKey(int key, controller::KeyCallback callback) {
-            con.Register(key, callback);
-        }
-
         void FinishRecording();
 
         GLFWwindow* Window() { return this->window; }
@@ -63,7 +58,6 @@ struct renderer {
         vk::raii::Instance instance = nullptr;
         vk::raii::SurfaceKHR surface = nullptr;
 
-        controller     con;
         LogicalDevice  ldevice;
         PhysicalDevice pdevice;
         Swapchain      swapchain;

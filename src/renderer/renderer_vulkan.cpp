@@ -4,8 +4,9 @@ Purpose: Contains vulkan initilization utilities for the renderer struct
 Comments: Most of this code is ripped from https://docs.vulkan.org/tutorial/latest/00_Introduction.html
 */
 
-#include "graphics/FrameCapture/FrameCapture.hpp"
 #include "renderer/renderer.hpp"
+#include "controller/controller.hpp"
+#include "graphics/FrameCapture/FrameCapture.hpp"
 #include "graphics/vutil.hpp"
 
 #include <chrono>
@@ -23,7 +24,8 @@ void renderer::InitVulkan(const cliargs& cli) {
         throw std::runtime_error("no vulkan loader on this machine");
     }
 
-    con = controller(cli.x, cli.y, cli.zoom);
+    Controller::instance().SetPosition(cli.x, cli.y);
+    Controller::instance().SetZoom(cli.zoom);
 
     InitWindow(cli.width, cli.height, cli.headless);
     InitInstance();
@@ -73,24 +75,20 @@ void renderer::InitWindow(size_t width, size_t height, bool headless) {
     glfwSetWindowUserPointer(window, this);
     glfwSetFramebufferSizeCallback(window, FramebufferResizeCallback);
 
-    glfwSetScrollCallback(window, [](GLFWwindow* w, double x, double y){
-       auto r = static_cast<renderer*>(glfwGetWindowUserPointer(w));
-       r->con.OnScroll(x, y);
+    glfwSetScrollCallback(window, [](GLFWwindow* w, double x, double y) {
+        Controller::instance().OnScroll(x, y);
     });
+
     glfwSetMouseButtonCallback(window, [](GLFWwindow* w, int button, int action, int mods) {
-        auto r = static_cast<renderer*>(glfwGetWindowUserPointer(w));
-        r->con.OnMousePressRelease(w, button, action, mods);
+        Controller::instance().OnMousePressRelease(w, button, action, mods);
     });
 
     glfwSetCursorPosCallback(window, [](GLFWwindow* w, double xpos, double ypos) {
-        auto r = static_cast<renderer*>(glfwGetWindowUserPointer(w));
-        r->con.OnMouseDelta(w, xpos, ypos);
+        Controller::instance().OnMouseDelta(w, xpos, ypos);
     });
 
-
-    glfwSetKeyCallback(window, [](GLFWwindow* w, int key, int scancode, int action, int mods){
-        auto r = static_cast<renderer*>(glfwGetWindowUserPointer(w));
-        r->con.Handler(w, key, scancode, action, mods);
+    glfwSetKeyCallback(window, [](GLFWwindow* w, int key, int scancode, int action, int mods) {
+        Controller::instance().Handler(w, key, scancode, action, mods);
     });
 
     if (headless) {
@@ -573,7 +571,7 @@ std::chrono::nanoseconds renderer::Render(simulation& sim, float dt, float ft, b
         return std::chrono::high_resolution_clock::now() - s;
     }
 
-    con.Update(window, dt);
+    Controller::instance().Update(window, dt);
 
     const auto fenceResult = ldevice.Device().waitForFences(*inFlightFences[frameIndex], vk::True, UINT64_MAX);
     if (fenceResult != vk::Result::eSuccess) {
@@ -603,8 +601,8 @@ std::chrono::nanoseconds renderer::Render(simulation& sim, float dt, float ft, b
     }
 
     const UBO ubo {
-        .view = con.ViewMatrix(),
-        .proj = con.ProjMatrix(swapchain.Extent().width, swapchain.Extent().height)
+        .view = Controller::instance().ViewMatrix(),
+        .proj = Controller::instance().ProjMatrix(swapchain.Extent().width, swapchain.Extent().height)
     };
     uboBuffers[frameIndex].update(ubo);
 

@@ -39,7 +39,10 @@ void Controller::OnMousePressRelease(GLFWwindow* w, int button, int action, int 
 }
 
 void Controller::OnBackspace(GLFWwindow* w, int button, int action, int mods) {
-    if (action == GLFW_PRESS) position = { 0.0f, 0.0f };
+    if (action == GLFW_PRESS) {
+        position = { 0.0f, 0.0f };
+        zoom = 1.0f;
+    }
 }
 
 glm::mat4 Controller::ViewMatrix() const {

@@ -18,4 +18,6 @@ struct app {
     static inline void PrintPerfStats(bool isGpu, size_t frame, double sim_avg, double sim_last, double ren_avg, double ren_last, double fps);
 
     static void PauseCallback(GLFWwindow* w, int scancode, int action, int mods);
+    static void ResetCallback(GLFWwindow* w, int scancode, int action, int mods);
+
 };

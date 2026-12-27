@@ -16,6 +16,7 @@ Heavily inspired by [this video](https://www.youtube.com/watch?v=nZHjD3cI-EU]), 
 * gpu barnes hut
 * cpu fast multipole method
 * gpu fast multipole method
+* unfortunately this would lend well to distributed compute
 
 ## Quick start
 

@@ -11,7 +11,6 @@
 #include "graphics/FrameCapture/FrameCapture.hpp"
 #include "graphics/VideoEncoder/VideoEncoder.hpp"
 
-#include "camera/camera.hpp"
 #include "controller/controller.hpp"
 #include "simulation/simulation.hpp"
 
@@ -64,7 +63,6 @@ struct renderer {
         vk::raii::Instance instance = nullptr;
         vk::raii::SurfaceKHR surface = nullptr;
 
-        camera         cam;
         controller     con;
         LogicalDevice  ldevice;
         PhysicalDevice pdevice;

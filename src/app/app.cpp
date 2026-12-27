@@ -21,9 +21,7 @@ int app::Run(const cliargs& f) {
     ren.RegisterKey(GLFW_KEY_SPACE, std::function(PauseCallback));
     ren.InitVulkan(f);
 
-    if (sim.IsGPU()) {
-        sim.InitGPU(ren.GetLogicalDevice(), ren.GetPhysicalDevice());
-    }
+    sim.InitGPU(ren.GetLogicalDevice(), ren.GetPhysicalDevice());
 
     ren.InitRendering(sim);
     MainLoop(f);
@@ -37,6 +35,7 @@ int app::Run(const cliargs& f) {
 
 int app::MainLoop(const cliargs& f) {
     using namespace std::chrono;
+
     double sim_sum = 0.0;
     double ren_sum = 0.0;
     double tot_sum = 0.0;
@@ -58,7 +57,7 @@ int app::MainLoop(const cliargs& f) {
             count++;
         }
 
-        auto ren_time = ren.Render(sim, dt, ft, app::paused).count() * 0.000001;
+        const auto ren_time = ren.Render(sim, dt, ft, app::paused).count() * 0.000001;
         if (!app::paused) {
             ren_sum += ren_time;
             tot_sum += sim_time + ren_time;
@@ -66,43 +65,61 @@ int app::MainLoop(const cliargs& f) {
 
         // lock debugging output to refresh
         if (!f.quiet && high_resolution_clock::now() - last_print >= milliseconds(f.refresh)) {
-            if (sim.IsGPU()) {
-                printf(
-                    "\033[H"
-                    "Frame %zu"
-                    "\n\nRenderer (ms):"
-                    "\n\tAverage: %.2f     "
-                    "\n\tLast:    %.2f     "
-                    "\n\nPerformance:"
-                    "\n\tFPS:     %.2f     "
-                    "\n",
-                    count,
-                    ren_sum / count, ren_time,
-                    1000.00 / (tot_sum / count)
-                );
-            } else {
-                printf(
-                    "\033[H"
-                    "Frame %zu"
-                    "\n\nSimulation (ms):"
-                    "\n\tAverage: %.2f     "
-                    "\n\tLast:    %.2f     "
-                    "\n\nRenderer (ms):"
-                    "\n\tAverage: %.2f     "
-                    "\n\tLast:    %.2f     "
-                    "\n\nPerformance:"
-                    "\n\tFPS:     %.2f     "
-                    "\n",
-                    count,
-                    sim_sum / count, sim_time,
-                    ren_sum / count, ren_time,
-                    1000.00 / (tot_sum / count)
-                );
-            }
+            PrintPerfStats(
+                sim.IsGPU(),
+                count,
+                sim_sum / count, sim_time,
+                ren_sum / count, ren_time,
+                1000.00 / (tot_sum / count)
+            );
 
             last_print = high_resolution_clock::now();
         }
     }
 
     return 0;
+}
+
+void app::PrintPerfStats(
+    bool isGpu,
+    size_t frame,
+    double sim_avg,
+    double sim_last,
+    double ren_avg,
+    double ren_last,
+    double fps) {
+
+    if (isGpu) {
+        printf(
+            "\033[H"
+            "Frame %zu"
+            "\n\nRenderer (ms):"
+            "\n\tAverage: %.2f     "
+            "\n\tLast:    %.2f     "
+            "\n\nPerformance:"
+            "\n\tFPS:     %.2f     "
+            "\n",
+            frame,
+            ren_last, ren_avg,
+            fps
+        );
+    } else {
+        printf(
+            "\033[H"
+            "Frame %zu"
+            "\n\nSimulation (ms):"
+            "\n\tAverage: %.2f     "
+            "\n\tLast:    %.2f     "
+            "\n\nRenderer (ms):"
+            "\n\tAverage: %.2f     "
+            "\n\tLast:    %.2f     "
+            "\n\nPerformance:"
+            "\n\tFPS:     %.2f     "
+            "\n",
+            frame,
+            sim_avg, sim_last,
+            ren_avg, ren_last,
+            fps
+        );
+    }
 }

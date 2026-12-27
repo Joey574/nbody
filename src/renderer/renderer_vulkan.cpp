@@ -23,7 +23,7 @@ void renderer::InitVulkan(const cliargs& cli) {
         throw std::runtime_error("no vulkan loader on this machine");
     }
 
-    cam = camera(cli.x, cli.y, cli.zoom);
+    con = controller(cli.x, cli.y, cli.zoom);
 
     InitWindow(cli.width, cli.height, cli.headless);
     InitInstance();
@@ -75,16 +75,16 @@ void renderer::InitWindow(size_t width, size_t height, bool headless) {
 
     glfwSetScrollCallback(window, [](GLFWwindow* w, double x, double y){
        auto r = static_cast<renderer*>(glfwGetWindowUserPointer(w));
-       r->cam.OnScroll(x, y);
+       r->con.OnScroll(x, y);
     });
     glfwSetMouseButtonCallback(window, [](GLFWwindow* w, int button, int action, int mods) {
         auto r = static_cast<renderer*>(glfwGetWindowUserPointer(w));
-        r->cam.OnMousePressRelease(w, button, action, mods);
+        r->con.OnMousePressRelease(w, button, action, mods);
     });
 
     glfwSetCursorPosCallback(window, [](GLFWwindow* w, double xpos, double ypos) {
         auto r = static_cast<renderer*>(glfwGetWindowUserPointer(w));
-        r->cam.OnMouseDelta(w, xpos, ypos);
+        r->con.OnMouseDelta(w, xpos, ypos);
     });
 
 
@@ -573,7 +573,7 @@ std::chrono::nanoseconds renderer::Render(simulation& sim, float dt, float ft, b
         return std::chrono::high_resolution_clock::now() - s;
     }
 
-    cam.Update(window, dt);
+    con.Update(window, dt);
 
     const auto fenceResult = ldevice.Device().waitForFences(*inFlightFences[frameIndex], vk::True, UINT64_MAX);
     if (fenceResult != vk::Result::eSuccess) {
@@ -603,8 +603,8 @@ std::chrono::nanoseconds renderer::Render(simulation& sim, float dt, float ft, b
     }
 
     const UBO ubo {
-        .view = cam.ViewMatrix(),
-        .proj = cam.ProjMatrix(swapchain.Extent().width, swapchain.Extent().height)
+        .view = con.ViewMatrix(),
+        .proj = con.ProjMatrix(swapchain.Extent().width, swapchain.Extent().height)
     };
     uboBuffers[frameIndex].update(ubo);
 

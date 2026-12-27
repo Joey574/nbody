@@ -11,8 +11,11 @@ struct app {
     simulation sim;
     renderer   ren;
 
+    static bool paused;
+
     int MainLoop(const cliargs& f);
 
-    static bool paused;
+    static inline void PrintPerfStats(bool isGpu, size_t frame, double sim_avg, double sim_last, double ren_avg, double ren_last, double fps);
+
     static void PauseCallback(GLFWwindow* w, int scancode, int action, int mods);
 };

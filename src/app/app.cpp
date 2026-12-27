@@ -17,9 +17,9 @@ int app::Run(const cliargs& f) {
         ren.EnableRecording(f.record, f.fps, f.frames);
     }
 
+    ren.InitVulkan(f);
     ren.RegisterKey(GLFW_KEY_PAUSE, std::function(PauseCallback));
     ren.RegisterKey(GLFW_KEY_SPACE, std::function(PauseCallback));
-    ren.InitVulkan(f);
 
     sim.InitGPU(ren.GetLogicalDevice(), ren.GetPhysicalDevice());
 
@@ -47,7 +47,7 @@ int app::MainLoop(const cliargs& f) {
 
     while (!ren.ShouldClose()) {
         auto time = high_resolution_clock::now();
-        float dt = duration<float>(high_resolution_clock::now() - frame_start).count();
+        double dt = duration<double>(high_resolution_clock::now() - frame_start).count();
         frame_start = time;
 
         double sim_time = 0.0;

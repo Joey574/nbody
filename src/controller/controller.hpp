@@ -11,7 +11,7 @@ struct controller {
         controller() = default;
         controller(float x, float y, float zoom) : position({x, y}), zoom(zoom), targetZoom(zoom) {}
 
-        void Update(GLFWwindow* window, float dt);
+        void Update(GLFWwindow* window, double dt);
 
         void OnScroll(double x, double y);
         void OnMousePressRelease(GLFWwindow* w, int button, int action, int mods);

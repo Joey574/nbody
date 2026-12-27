@@ -4,11 +4,11 @@
 #include <functional>
 #include <map>
 
-struct interactions {
+struct controller {
     using KeyCallback = std::function<void(GLFWwindow*, int, int, int)>;
 
     public:
-        interactions() = default;
+        controller() = default;
 
         void Register(int key, KeyCallback callback);
         void Handler(GLFWwindow* w, int key, int scancode, int action, int mods);

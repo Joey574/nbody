@@ -22,8 +22,6 @@ static inline void* mem_aligned_alloc(size_t bytes) {
     #endif
 }
 
-// automatically handles freeing alligned bytes
-
 /// @brief Frees aligned memory
 /// @params ptr Aligned memory region to free
 static inline void mem_aligned_free(void* ptr) {

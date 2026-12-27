@@ -90,7 +90,7 @@ void renderer::InitWindow(size_t width, size_t height, bool headless) {
 
     glfwSetKeyCallback(window, [](GLFWwindow* w, int key, int scancode, int action, int mods){
         auto r = static_cast<renderer*>(glfwGetWindowUserPointer(w));
-        r->in.Handler(w, key, scancode, action, mods);
+        r->con.Handler(w, key, scancode, action, mods);
     });
 
     if (headless) {

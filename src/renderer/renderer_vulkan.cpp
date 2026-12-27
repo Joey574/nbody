@@ -16,7 +16,6 @@ namespace {
     alignas(uint32_t) constexpr const unsigned char shaderBytes[] = {
         #include "circles.spv.inc"
     };
-
 };
 
 void renderer::InitVulkan(const cliargs& cli) {
@@ -78,7 +77,6 @@ void renderer::InitWindow(size_t width, size_t height, bool headless) {
        auto r = static_cast<renderer*>(glfwGetWindowUserPointer(w));
        r->cam.OnScroll(x, y);
     });
-
     glfwSetMouseButtonCallback(window, [](GLFWwindow* w, int button, int action, int mods) {
         auto r = static_cast<renderer*>(glfwGetWindowUserPointer(w));
         r->cam.OnMousePressRelease(w, button, action, mods);

@@ -5,7 +5,7 @@ void camera::Update(GLFWwindow* window, float dt) {
     const float zoomBlend = 1.0f - std::exp(-12.0f * dt);
     zoom = std::exp(std::log(zoom) + (std::log(targetZoom) - std::log(zoom)) * zoomBlend);
 
-    float step = speed * dt / zoom;
+    const float step = speed * dt / zoom;
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS) position.y += step;
     if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS) position.y -= step;
     if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS) position.x -= step;
